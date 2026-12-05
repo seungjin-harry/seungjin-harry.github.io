@@ -236,35 +236,9 @@ a.ev:hover{text-decoration:underline}
       <tr><td>Q9</td><td>What support is available: the Jarvis owner, access to the gpt-oss-120B endpoint, an offsite backup location?</td><td>These are dependencies in the proposal</td></tr>
     </tbody>
   </table></div>
-  <h3>Scope and goals</h3>
-  <div class="tbl"><table>
-    <thead><tr><th>#</th><th>Question</th><th>Why I ask</th></tr></thead>
-    <tbody>
-      <tr><td>Q10</td><td>What must Phase 0 prove to justify Phase 1: a working demo, operating hours per node, memory quality?</td><td>Validation criteria are one of my proposed areas; operating hours decide the Starter margin <a class="ev" href="#r1">R1</a></td></tr>
-      <tr><td>Q11</td><td>Which customer segment comes first: Starter, Pro, In Your Racks, Agents or Retail?</td><td>Each needs a different architecture</td></tr>
-      <tr><td>Q12</td><td>What timeline do you expect for Phase 0 and the Phase 1 funding decision?</td><td>Sets the pace of reviews</td></tr>
-      <tr><td>Q13</td><td>Who owns the data policy for internal Slack data (scope, consent, retention)?</td><td>Needed before any Slack data is stored</td></tr>
-      <tr><td>Q14</td><td>How should Memory Nodes relate to the Compute Portal HA and backup design?</td><td>I proposed aligning them; this confirms it</td></tr>
-    </tbody>
-  </table></div>
 </section>
 
 <section id="b5">
-  <h2><span class="num">B5</span>Early architecture questions I would raise as advisor</h2>
-  <p class="muted">From a first reading of the proposal. These are questions, not decisions. The proposal's four memory layers are raw log, distilled memory, core memory and search index.</p>
-  <div class="tbl"><table>
-    <thead><tr><th>Question</th><th>Why it matters</th><th>A possible direction</th></tr></thead>
-    <tbody>
-      <tr><td>How does "delete my data" work with an append-only log and immutable backups?</td><td>Deleted data could come back on restore</td><td>A key per person; deletion destroys the key (crypto-shredding)</td></tr>
-      <tr><td>Can distilled memory be rebuilt if it is lost?</td><td>Re-running the LLM does not give the same result</td><td>Back it up with the model version that produced it</td></tr>
-      <tr><td>What do we promise: no data loss, or always available?</td><td>They are different promises with different costs</td><td>State two numbers in any SLA: maximum data loss, and uptime</td></tr>
-      <tr><td>Which layers need backup?</td><td>Backup scope drives cost and restore time</td><td>Back up raw log, distilled and core memory; rebuild the search index</td></tr>
-      <tr><td>A single NUC is a single point of failure, with a security history</td><td>Phase 0 data has no second copy</td><td>Clean rebuild; offsite immutable backup before data arrives</td></tr>
-    </tbody>
-  </table></div>
-</section>
-
-<section id="b6">
   <h2><span class="num">B6</span>Next steps</h2>
   <div class="phases">
     <div class="phase next"><div class="tag">1. THIS WEEK</div><h4>Call with Jerry</h4><p>Walk through role, scope and involvement using the questions in B4.</p></div>

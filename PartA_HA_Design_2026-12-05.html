@@ -1,0 +1,355 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Compute Portal HA Design</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600;700&display=swap">
+<style>
+:root{
+  --bg:#f7f8fa; --surface:#ffffff; --surface-2:#f1f3f6; --text:#16191f; --muted:#5b6472; --line:#dfe3e8;
+  --accent:#2f5bd3; --accent-soft:#e6ecfb; --term-bg:#1b2130; --term-fg:#e6e9ef; --term-bg:#1b2130; --term-fg:#e6e9ef;
+  --ok:#1f7a4d; --ok-soft:#e3f3ea; --warn:#9a6200; --warn-soft:#fbf0d9; --bad:#b4232c; --bad-soft:#fbe4e5;
+  --na:#6b7280; --na-soft:#eceef1;
+  --sev-text:#ffffff; --s1:#8f1d24; --s2:#c2410c; --s3:#a16207; --s4:#4b5563;
+  --radius:10px; --font-body:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif; --font-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1216; --surface:#161a20; --surface-2:#1c2129; --text:#e7eaee; --muted:#9aa4b2; --line:#2a313b;
+    --accent:#7d9cf0; --accent-soft:#1d2740; --term-bg:#0a0d11; --term-fg:#d7dce4; --term-bg:#0a0d11; --term-fg:#d7dce4;
+    --ok:#4cc38a; --ok-soft:#14291f; --warn:#e3b04b; --warn-soft:#2c2412; --bad:#f07178; --bad-soft:#321719;
+    --na:#9aa4b2; --na-soft:#232830;
+    --sev-text:#111418; --s1:#f07178; --s2:#f39a5c; --s3:#e3b04b; --s4:#9aa4b2;
+    --shadow:none; color-scheme:dark;
+  }
+}
+/* Layout: single reading column, summary-first, evidence tables in scrollable frames */
+:root[data-theme="dark"]{color-scheme:dark;
+  --bg:#0f1216; --surface:#161a20; --surface-2:#1c2129; --text:#e7eaee; --muted:#9aa4b2; --line:#2a313b;
+  --accent:#7d9cf0; --accent-soft:#1d2740; --term-bg:#0a0d11; --term-fg:#d7dce4; --term-bg:#0a0d11; --term-fg:#d7dce4;
+  --ok:#4cc38a; --ok-soft:#14291f; --warn:#e3b04b; --warn-soft:#2c2412; --bad:#f07178; --bad-soft:#321719;
+  --na:#9aa4b2; --na-soft:#232830;
+  --sev-text:#111418; --s1:#f07178; --s2:#f39a5c; --s3:#e3b04b; --s4:#9aa4b2;
+  --shadow:none;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:15px/1.6 var(--font-body)}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+h1,h2,h3{text-wrap:balance}
+.card,.phase,.grid>*{min-width:0}
+header.hero{padding:40px 0 24px;border-bottom:1px solid var(--line);margin-bottom:28px}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600}
+h1{font-size:30px;line-height:1.25;margin:6px 0 10px}
+h2{font-size:21px;margin:44px 0 6px;padding-top:8px}
+h2 .num{color:var(--accent);margin-right:8px}
+h3{font-size:16px;margin:22px 0 8px}
+p{margin:8px 0}
+.lede{color:var(--muted);max-width:820px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:14px;font-size:13px;color:var(--muted)}
+.meta b{color:var(--text);font-weight:600}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 0}
+nav.toc a{font-size:12.5px;text-decoration:none;color:var(--text);background:var(--surface);border:1px solid var(--line);padding:4px 10px;border-radius:999px}
+nav.toc a:hover{border-color:var(--accent);color:var(--accent)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:820px){.g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.g2,.g3,.g4{grid-template-columns:1fr} h1{font-size:24px}}
+.verdict{border-left:4px solid var(--na);padding:14px 16px}
+.verdict .lbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.verdict .val{font-size:18px;font-weight:700;margin:2px 0 4px}
+.verdict p{font-size:13.5px;color:var(--muted);margin:0}
+.v-bad{border-left-color:var(--bad)} .v-bad .val{color:var(--bad)}
+.v-warn{border-left-color:var(--warn)} .v-warn .val{color:var(--warn)}
+.v-ok{border-left-color:var(--ok)} .v-ok .val{color:var(--ok)}
+.callout{background:var(--accent-soft);border:1px solid var(--line);border-radius:var(--radius);padding:14px 18px;margin:14px 0}
+.callout b{color:var(--text)}
+.stat{padding:14px 16px}
+.stat .n{font-size:26px;font-weight:700;line-height:1.1}
+.stat .d{font-size:12.5px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600;background:var(--surface-2)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.tbl table{min-width:640px}
+td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.p-ok{background:var(--ok-soft);color:var(--ok)}
+.p-warn{background:var(--warn-soft);color:var(--warn)}
+.p-bad{background:var(--bad-soft);color:var(--bad)}
+.p-na{background:var(--na-soft);color:var(--na)}
+.sev{display:inline-block;font-size:11px;font-weight:800;padding:2px 7px;border-radius:5px;color:var(--sev-text);white-space:nowrap}
+.s1{background:var(--s1)} .s2{background:var(--s2)} .s3{background:var(--s3)} .s4{background:var(--s4)}
+.bar{height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden;min-width:90px}
+.bar i{display:block;height:100%;border-radius:99px}
+.fill-ok{background:var(--ok)} .fill-warn{background:var(--warn)} .fill-bad{background:var(--bad)}
+.phases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;counter-reset:ph}
+@media (max-width:820px){.phases{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.phases{grid-template-columns:1fr}}
+.phase{position:relative;padding:14px 16px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+.phase .tag{font-size:11.5px;font-weight:700;letter-spacing:.05em}
+.phase h4{margin:4px 0 6px;font-size:15px}
+.phase p{font-size:13px;color:var(--muted);margin:0}
+.phase.done{border-top:4px solid var(--ok)} .phase.done .tag{color:var(--ok)}
+.phase.next{border-top:4px solid var(--accent)} .phase.next .tag{color:var(--accent)}
+.phase.later{border-top:4px solid var(--na)} .phase.later .tag{color:var(--na)}
+ul.tight{margin:6px 0;padding-left:20px} ul.tight li{margin:3px 0}
+.two-col{columns:2;column-gap:28px} @media (max-width:700px){.two-col{columns:1}}
+.two-col li{break-inside:avoid}
+code{font:12.5px/1.4 var(--font-mono);background:var(--surface-2);border:1px solid var(--line);padding:1px 5px;border-radius:4px;word-break:break-word}
+.muted{color:var(--muted)} .small{font-size:12.5px}
+.legend{display:flex;flex-wrap:wrap;gap:10px 18px;font-size:12.5px;color:var(--muted);margin:8px 0}
+footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+@media print{
+  nav.toc{display:none}
+  body{background:#fff;font-size:12px}
+  .card,.tbl,.phase{box-shadow:none}
+  h2{break-after:avoid} .card,.phase,tr{break-inside:avoid}
+  .tbl table{min-width:0}
+}
+/* EXHIBIT-CSS */
+.ex-index{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px 14px;margin:12px 0 18px;font-size:13px}
+.ex-index a{color:var(--text);text-decoration:none;padding:4px 0;border-bottom:1px dashed var(--line)}
+.ex-index a:hover{color:var(--accent)} .ex-index b{color:var(--accent);margin-right:6px;font-family:var(--font-mono)}
+.exhibit{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin:0 0 14px;min-width:0;scroll-margin-top:16px}
+.ex-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:8px}
+.ex-head h3{margin:0;font-size:16px;flex:1 1 260px}
+.ex-id{font-family:var(--font-mono);font-weight:600;font-size:13px;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:5px}
+.ex-issue{font-family:var(--font-mono);font-size:11.5px;color:var(--muted)}
+.ex-row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;font-size:13.5px;margin:8px 0}
+.ex-k{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding-top:3px}
+.ex-result{background:var(--surface-2);border-radius:6px;padding:8px 10px}
+.ex-src{font-size:12.5px;color:var(--muted);margin:10px 0 4px}
+pre.term{font:12.5px/1.5 var(--font-mono);background:var(--term-bg);color:var(--term-fg);border-radius:8px;padding:12px 14px;margin:4px 0 8px;overflow-x:auto;white-space:pre}
+.ex-tbl{margin:6px 0 8px} .ex-tbl table{min-width:0}
+.ex-fig{margin:8px 0} .ex-fig img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px}
+.ex-fig figcaption{font-size:12px;color:var(--muted);margin-top:4px}
+a.ev{font-family:var(--font-mono);font-size:11.5px;font-weight:600;color:var(--accent);text-decoration:none;background:var(--accent-soft);padding:1px 6px;border-radius:4px;white-space:nowrap}
+a.ev:hover{text-decoration:underline}
+.ev-line{margin-top:8px!important;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+@media (max-width:560px){.ex-row{grid-template-columns:1fr;gap:2px}}
+/* /EXHIBIT-CSS */
+</style>
+<style>
+.part{margin:56px 0 0;padding:14px 18px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--accent)}
+.part .eyebrow{margin:0}
+.part h2{margin:2px 0 0;padding:0;font-size:23px}
+.part p{margin:4px 0 0;color:var(--muted);font-size:13.5px}
+.part-b{border-left-color:var(--ok)} .part-b .eyebrow{color:var(--ok)}
+.pl{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:5px;color:#fff;white-space:nowrap}
+.pl-nw{background:#0f766e} .pl-cp{background:#2563eb} .pl-dp{background:#c2410c} .pl-mg{background:#7c3aed}
+</style>
+<div class="wrap">
+<header class="hero">
+  <div class="eyebrow">Compute Portal &middot; Design direction &middot; 5 December 2026</div>
+  <h1>99.99% availability and backup/recovery: the design direction</h1>
+  <p class="lede">How I am designing Compute Portal for 99.99% availability, with backup and recovery. The design is still in progress, so every number here is a planned value, not a measured one. The aim today is to share the frame and how the numbers are built.</p>
+  <div class="meta">
+    <span><b>Presenter</b> Seungjin Kwack</span>
+    <span><b>Sources</b> ComputePortal Architecture Rev.6.2, Part 6; ComputePortal Cluster Architecture (2026-10-23); 5G NW ETSI Standard</span>
+    <span><b>Status</b> design stage; all values planned</span>
+    <span><b>Length</b> about 10 minutes plus discussion</span>
+  </div>
+  <nav class="toc" aria-label="Sections">
+    <a href="#a1">A1. Summary</a><a href="#a2">A2. Budget math</a><a href="#a3">A3. Budget by block</a><a href="#a4">A4. Failover</a><a href="#a5">A5. Backup and restore</a><a href="#a6">A6. Proof and status</a><a href="#ref">Reference R1–R2</a>
+  </nav>
+</header>
+
+
+<section id="a1">
+  <h2><span class="num">A1</span>Summary</h2>
+  <div class="grid g4">
+    <div class="card verdict v-ok"><div class="lbl">Target</div><div class="val">52.6 minutes a year</div><p>99.99% allows 52.6 minutes of downtime a year, about 8.6 seconds a day. <a class="ev" href="#r1">R1</a></p></div>
+    <div class="card verdict v-ok"><div class="lbl">Method</div><div class="val">A budget, not a slogan</div><p>The 52.6 minutes are split across all 41 blocks. Each block group gets minutes and a recovery time built from detect, switch and verify, in seconds.</p></div>
+    <div class="card verdict v-warn"><div class="lbl">Proof</div><div class="val">Measured by drills</div><p>Every recovery time is a plan until a drill measures it. Measurements will replace the planned values.</p></div>
+    <div class="card verdict"><div class="lbl">Status</div><div class="val">Design stage</div><p>All values are planned. Until they are measured, 99.99% is a design target, not an achieved figure.</p></div>
+  </div>
+  <div class="callout"><b>Bottom line.</b> 99.99% is not something we declare; it is a budget we spend. A single VM spends about 420 minutes a year (99.92%), eight times the budget. Three nodes across three availability zones can bring it within 52.6 minutes, but only if each failure is recovered within its assigned time, and we only know that by testing.</div>
+  <div class="grid g4">
+    <div class="card stat"><div class="n">52.6 min</div><div class="d">downtime allowed per year at 99.99%</div></div>
+    <div class="card stat"><div class="n">6.6 min</div><div class="d">maximum per incident, assuming 8 incidents a year</div></div>
+    <div class="card stat"><div class="n">~420 min</div><div class="d">expected per year on today's single VM (99.92%)</div></div>
+    <div class="card stat"><div class="n">28</div><div class="d">servers in the Rev.6.2 design assumption (21 in eu-west, 6 DR, 1 legacy) <a class="ev" href="#r2">R2</a></div></div>
+  </div>
+</section>
+
+<section id="a2">
+  <h2><span class="num">A2</span>Budget math: 99.99% = 52.6 minutes a year</h2>
+  <p class="muted">A total alone is not a design. The next step is to break it down: how many minutes each block group may spend, and which recovery actions, in seconds, those minutes are made of.</p>
+  <div class="grid g2">
+    <div class="tbl"><table style="min-width:0">
+      <thead><tr><th>Period</th><th class="num">Allowed downtime</th><th class="num">Availability</th><th>Note</th></tr></thead>
+      <tbody>
+        <tr><td><b>1 year</b></td><td class="num">52.6 min</td><td class="num">99.9900%</td><td>5G NW ETSI Standard: A = MTBF / (MTBF + MTTR)</td></tr>
+        <tr><td style="white-space:nowrap"><b>1 month</b></td><td class="num">4.38 min</td><td class="num">99.99%</td><td>52.6 ÷ 12</td></tr>
+        <tr><td><b>1 week</b></td><td class="num">1.01 min</td><td class="num">99.99%</td><td>4.38 per month ÷ 4.33</td></tr>
+        <tr><td><b>1 day</b></td><td class="num">8.6 s</td><td class="num">99.99%</td><td>60.6 s per week ÷ 7</td></tr>
+      </tbody>
+    </table></div>
+    <div class="card"><h3 style="margin-top:0">Arithmetic check (assuming an MTTR target of 60 s)</h3>
+      <pre class="term">MTBF 720 h, MTTR 900 s  →  A = 99.965%
+MTBF 720 h, MTTR  60 s  →  A = 99.9977%
+
+Required MTTR ceiling
+  = 52.6 min ÷ 8 incidents a year
+  = 6.6 min per incident</pre>
+      <p class="small muted">"6.6 minutes per incident" becomes the upper limit for every runbook.</p></div>
+  </div>
+  <div class="callout">The 52.6 minutes are not a budget for one incident; they are the total for the whole year. Five hundred 6-second switchovers would use up the entire budget.</div>
+</section>
+
+<section id="a3">
+  <h2><span class="num">A3</span>The budget by block group, and what each recovery is made of</h2>
+  <p class="muted">The system has four planes and 41 blocks: <span class="pl pl-nw">NW</span> 3, <span class="pl pl-cp">CP</span> 18, <span class="pl pl-dp">DP</span> 10, <span class="pl pl-mg">MG</span> 10. Each block group's recovery time is built from three parts: detect, switch, and verify.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Plane</th><th>Block group</th><th class="num">Budget / yr</th><th>Made of (detect + switch + verify)</th><th class="num">RTO</th></tr></thead>
+    <tbody>
+      <tr><td><span class="pl pl-nw">NW</span></td><td>NW-1 Edge (VIP, Traefik)</td><td class="num">6.0 min</td><td>2 s probe + 2 s ARP handover + 2 s check</td><td class="num">≤ 6 s</td></tr>
+      <tr><td><span class="pl pl-nw">NW</span></td><td>NW-2/3 Overlay, mesh</td><td class="num">3.0 min</td><td>1 s agent restart + 9 s peer re-handshake</td><td class="num">≤ 10 s</td></tr>
+      <tr><td><span class="pl pl-cp">CP</span></td><td>CP-1~3 Signup, intake, quoter</td><td class="num">5.0 min</td><td>5 s readiness + 25 s reschedule</td><td class="num">≤ 30 s</td></tr>
+      <tr><td><span class="pl pl-cp">CP</span></td><td>CP-4 Control plane (etcd × 3)</td><td class="num">8.0 min</td><td>5 s lease + 55 s node replacement</td><td class="num">≤ 60 s</td></tr>
+      <tr><td><span class="pl pl-cp">CP</span></td><td>CP-5~9 Scheduler, identity, PDP</td><td class="num">5.0 min</td><td>15 s leader lease + 15 s handover</td><td class="num">≤ 30 s</td></tr>
+      <tr><td><span class="pl pl-cp">CP</span></td><td>CP-10~17 Payment, gateway</td><td class="num">5.0 min</td><td>5 s health check + 55 s DB switchover</td><td class="num">≤ 60 s</td></tr>
+      <tr><td><span class="pl pl-dp">DP</span></td><td>DP-4/6/9 DB, wallet, lot</td><td class="num">6.0 min</td><td>5 s Patroni + 55 s promotion + reconciliation</td><td class="num">≤ 60 s</td></tr>
+      <tr><td><span class="pl pl-dp">DP</span></td><td>DP-3 Storage (Longhorn)</td><td class="num">4.0 min</td><td>3 replicas → degraded operation, no downtime</td><td class="num">0 s</td></tr>
+      <tr><td><span class="pl pl-dp">DP</span></td><td>DP-1/2/5 Runtime, GPU</td><td class="num">3.0 min</td><td>10 s detect + 110 s reschedule (warm pool)</td><td class="num">≤ 120 s</td></tr>
+      <tr><td><span class="pl pl-mg">MG</span></td><td>MG Management plane</td><td class="num">2.0 min</td><td>15 s leader + batch restart</td><td class="num">≤ 60 s</td></tr>
+      <tr><td></td><td><b>Block groups subtotal</b></td><td class="num"><b>47.0 min</b></td><td></td><td></td></tr>
+      <tr><td></td><td>Planned maintenance</td><td class="num">3.0 min</td><td>Planned maintenance counts against the budget</td><td></td></tr>
+      <tr><td></td><td>Common cause</td><td class="num">2.6 min</td><td>Failures that hit several groups at once</td><td></td></tr>
+      <tr><td></td><td><b>Total</b></td><td class="num"><b>52.6 min</b></td><td>All 41 blocks have a share; 0 blocks unallocated</td><td></td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout" style="background:var(--warn-soft)"><b>What this table is.</b> Every value is a planned value. They come from the estimation methods in the 5G NW ETSI Standard, and drill measurements will replace them. Until then, 99.99% is a design target, not an achieved figure.</div>
+  <h3>Proposed definition of "down" (to be discussed later)</h3>
+  <ul class="tight">
+    <li>We measure three core user journeys: placing an order, paying, and querying.</li>
+    <li>Time is cut into 10-second windows. A window with a success rate below 99% counts as down.</li>
+    <li>When an external payment rail is down and we return 402 (fail-closed), that is correct behaviour, not downtime.</li>
+    <li>GPU tenant workloads get their own SLO, separate from the portal's 99.99%.</li>
+  </ul>
+</section>
+<section id="a4">
+  <h2><span class="num">A4</span>How each failure is handled</h2>
+  <p class="muted">Four failure domains, from the most common to the rarest. The first two are automatic; a region failover needs two people to approve.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Failure domain</th><th>What happens</th><th class="num">RTO</th><th class="num">RPO</th><th>Who acts</th></tr></thead>
+    <tbody>
+      <tr><td>One server</td><td>Health checks remove it; replicas on other servers take the traffic; the VIP moves; the DB promotes its synchronous replica.</td><td class="num">≤ 60 s</td><td class="num">0</td><td><span class="pill p-ok">Automatic</span></td></tr>
+      <tr><td>One availability zone</td><td>The two remaining zones carry the load. Servers run at 60% CPU or less so that two zones can absorb a third.</td><td class="num">≤ 60 s</td><td class="num">0</td><td><span class="pill p-ok">Automatic</span></td></tr>
+      <tr><td>The whole region</td><td>Switch to the DR site in us-east (pilot light, 6 servers). Restore from backup, verify, then open.</td><td class="num">30 min</td><td class="num">≤ 5 min</td><td><span class="pill p-warn">Two-person approval</span></td></tr>
+      <tr><td>External payment rail</td><td>A circuit breaker opens and payments return 402 (fail-closed). Nothing is charged twice; the rest of the portal keeps working.</td><td class="num">—</td><td class="num">0</td><td><span class="pill p-ok">Automatic</span></td></tr>
+    </tbody>
+  </table></div>
+  <h3>Redundancy by block</h3>
+  <div class="grid g4">
+    <div class="card stat"><div class="n">22</div><div class="d">active-active: all copies serve traffic</div></div>
+    <div class="card stat"><div class="n">9</div><div class="d">active-standby: a standby takes over</div></div>
+    <div class="card stat"><div class="n">4</div><div class="d">N+1: one spare for the group</div></div>
+    <div class="card stat"><div class="n">6</div><div class="d">stateless: restart anywhere</div></div>
+  </div>
+  <div class="callout"><b>Payment boundary.</b> The payment blocks (CP-10, 11, 14, 15) never fail open. After any failover they stay closed until the ledger is verified, then reopen. Losing a few minutes of payments is acceptable; paying twice is not.</div>
+</section>
+
+<section id="a5">
+  <h2><span class="num">A5</span>Backup and restore</h2>
+  <div class="grid g2">
+    <div class="card"><h3 style="margin-top:0">Backup rule: 3-2-1-1-0</h3>
+      <ul class="tight">
+        <li><b>3</b> copies of the data</li>
+        <li><b>2</b> different kinds of storage</li>
+        <li><b>1</b> copy in another location</li>
+        <li><b>1</b> copy that cannot be changed or deleted (Object Lock), for ransomware</li>
+        <li><b>0</b> errors in a restore test, run automatically every day at 06:00</li>
+      </ul></div>
+    <div class="card"><h3 style="margin-top:0">Why the daily restore test</h3>
+      <p>A backup we have never restored is a hope, not a backup. The daily job restores the latest copy into an isolated environment and checks it. If it fails, we find out the same morning, not during an incident.</p></div>
+  </div>
+  <h3>Restore runbook R1–R8</h3>
+  <p class="muted">Each step has a check. If the check fails, we do not move on.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Step</th><th>What</th><th>Check before moving on</th><th class="num">Planned time</th></tr></thead>
+    <tbody>
+      <tr><td>R1</td><td>Isolate: stop new writes, withdraw the service address, DB read-only</td><td>No new writes</td><td class="num">2 min</td></tr>
+      <tr><td>R2</td><td>Preserve the current state as evidence</td><td>Checksums match</td><td class="num">5 min</td></tr>
+      <tr><td>R3</td><td>Restore etcd (cluster state)</td><td>3 of 3 members healthy</td><td class="num">10 min</td></tr>
+      <tr><td>R4</td><td>Restore the database to a point in time (PITR)</td><td>Replay complete; 100 sample hashes match</td><td class="num">6–15 min</td></tr>
+      <tr><td><b>R5</b></td><td><b>Ledger check: every wallet balance equals the sum of its lots</b></td><td><span class="pill p-bad">Gate</span> 0 mismatches; otherwise back to R4 with an earlier point</td><td class="num">3 min</td></tr>
+      <tr><td>R6</td><td>Reattach volumes (can start in parallel after R5)</td><td>Volumes bound and readable</td><td class="num">10–120 min</td></tr>
+      <tr><td>R7</td><td>Canary: open to 5% of traffic, then 100%</td><td>5xx &lt; 0.1%, p99 &lt; 300 ms</td><td class="num">20 min</td></tr>
+      <tr><td>R8</td><td>Record the measured RTO and RPO and close</td><td>Reconciliation clean</td><td class="num">10 min</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small muted">Planned total: 61–70 minutes without volumes, up to 3 hours with volumes. All payment rails stay closed (402/503) until R7.</p>
+</section>
+
+<section id="a6">
+  <h2><span class="num">A6</span>How we will prove it, and where the design is now</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>How often</th><th>Drill</th><th>What it proves</th></tr></thead>
+    <tbody>
+      <tr><td>Daily</td><td>Automatic restore test</td><td>Backups can actually be restored</td></tr>
+      <tr><td>Monthly</td><td>Kill a server; inject a payment-rail fault</td><td>Server failover ≤ 60 s; payments fail closed</td></tr>
+      <tr><td>Quarterly</td><td>Isolate one availability zone for 30 minutes; restore a sample</td><td>Two zones carry the load; restore time is real</td></tr>
+      <tr><td>Twice a year</td><td>Region failover to DR</td><td>RTO 30 min, RPO ≤ 5 min</td></tr>
+      <tr><td>Yearly</td><td>Full rebuild from backups</td><td>We can rebuild from nothing</td></tr>
+    </tbody>
+  </table></div>
+  <div class="phases" style="margin-top:14px">
+    <div class="phase done"><div class="tag">1. PLAN</div><h4>Assign the budget</h4><p>Minutes and RTO per block group (A3).</p></div>
+    <div class="phase next"><div class="tag">2. DRILL</div><h4>Break it on purpose</h4><p>Run the calendar above.</p></div>
+    <div class="phase next"><div class="tag">3. MEASURE</div><h4>Record p95 recovery time</h4><p>Measured, not estimated.</p></div>
+    <div class="phase later"><div class="tag">4. UPDATE</div><h4>Adjust the budget</h4><p>Measured values replace planned ones.</p></div>
+  </div>
+  <h3>Where the design is now</h3>
+  <div class="phases">
+    <div class="phase done"><div class="tag">DRAFTED</div><h4>Budget and block allocation</h4><p>52.6 minutes split across all 41 blocks (A2, A3).</p></div>
+    <div class="phase next"><div class="tag">IN PROGRESS</div><h4>Failover and restore design</h4><p>Per-block failover, backup and restore workflows in the design document.</p></div>
+    <div class="phase later"><div class="tag">NEXT</div><h4>Review with Yoonil</h4><p>Walk through the structure together and align it with the platform changes now under way.</p></div>
+    <div class="phase later"><div class="tag">LATER</div><h4>Drills replace planned values</h4><p>Measured recovery times replace the estimates in A3.</p></div>
+  </div>
+</section>
+
+
+<section id="ref">
+  <h2><span class="num">R</span>Reference R1–R2</h2>
+  <div class="ex-index"><a href="#r1"><b>R1</b> The 99.99% arithmetic</a><a href="#r2"><b>R2</b> Server layout assumption (Rev.6.2)</a></div>
+<article class="exhibit" id="r1">
+<header class="ex-head"><span class="ex-id">R1</span><h3>The 99.99% arithmetic</h3></header>
+<pre class="term">Minutes per year         365.25 × 24 × 60       = 525,960 min
+Allowed at 99.99%        525,960 × 0.0001       =  52.6 min / year
+Per day                  52.6 × 60 / 365.25     =   8.6 s / day
+Per incident (8 / year)  52.6 / 8               =   6.6 min
+
+Availability = MTBF / (MTBF + MTTR),   MTBF = 720 h (one failure a month)
+  MTTR 900 s (15 min)   720 / (720 + 0.25)      =  99.965%
+  MTTR  60 s            720 / (720 + 0.0167)    =  99.9977%</pre>
+<p class="ex-row ex-result"><span class="ex-k">Result</span><span>Reference: 5G NW ETSI Standard. Recovery time dominates; reducing MTTR from 15 minutes to 60 seconds is what makes 99.99% reachable.</span></p>
+</article>
+
+<article class="exhibit" id="r2">
+<header class="ex-head"><span class="ex-id">R2</span><h3>Server layout assumption (Rev.6.2)</h3><span class="pill p-warn">Assumption</span></header>
+<div class="tbl ex-tbl"><table>
+  <thead><tr><th>Class</th><th class="num">Servers</th><th>Role</th></tr></thead>
+  <tbody>
+    <tr><td>CTL</td><td class="num">3</td><td>Control plane and etcd, one per zone</td></tr>
+    <tr><td>APP</td><td class="num">5</td><td>Portal and payment services, CPU capped at 60%</td></tr>
+    <tr><td>DB</td><td class="num">3</td><td>Primary, synchronous replica, asynchronous replica</td></tr>
+    <tr><td>GPU</td><td class="num">6</td><td>H100 × 8 each = 48 GPUs, sold capacity capped at 32</td></tr>
+    <tr><td>OBS</td><td class="num">2</td><td>Monitoring and logs</td></tr>
+    <tr><td>OPS / VAL</td><td class="num">2</td><td>Bastion, runbook runner, validation</td></tr>
+  </tbody>
+</table></div>
+<p class="ex-row ex-result"><span class="ex-k">Result</span><span>eu-west: 21 servers across 3 availability zones (7 each). DR in us-east: 6 servers, pilot light. Legacy IONOS VM: 1. Total 28. These are my assumptions for design; the real counts will follow the procurement plan.</span></p>
+</article>
+
+
+</section>
+
+<footer>Prepared by Seungjin Kwack for the 5 December 2026 meeting. Sources: ComputePortal Architecture Rev.6.2, Part 6; ComputePortal Cluster Architecture (2026-10-23); 5G NW ETSI Standard. All values are planned values at the design stage.</footer>
+</div>
+
+</body></html>

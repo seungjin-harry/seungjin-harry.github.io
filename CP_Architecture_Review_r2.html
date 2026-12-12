@@ -1,0 +1,527 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>CP Architecture Review r1</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600;700&display=swap">
+<style>
+:root{
+  --bg:#f7f8fa; --surface:#ffffff; --surface-2:#f1f3f6; --text:#16191f; --muted:#5b6472; --line:#dfe3e8;
+  --accent:#2f5bd3; --accent-soft:#e6ecfb; --term-bg:#1b2130; --term-fg:#e6e9ef; --term-bg:#1b2130; --term-fg:#e6e9ef;
+  --ok:#1f7a4d; --ok-soft:#e3f3ea; --warn:#9a6200; --warn-soft:#fbf0d9; --bad:#b4232c; --bad-soft:#fbe4e5;
+  --na:#6b7280; --na-soft:#eceef1;
+  --sev-text:#ffffff; --s1:#8f1d24; --s2:#c2410c; --s3:#a16207; --s4:#4b5563;
+  --radius:10px; --font-body:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif; --font-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1216; --surface:#161a20; --surface-2:#1c2129; --text:#e7eaee; --muted:#9aa4b2; --line:#2a313b;
+    --accent:#7d9cf0; --accent-soft:#1d2740; --term-bg:#0a0d11; --term-fg:#d7dce4; --term-bg:#0a0d11; --term-fg:#d7dce4;
+    --ok:#4cc38a; --ok-soft:#14291f; --warn:#e3b04b; --warn-soft:#2c2412; --bad:#f07178; --bad-soft:#321719;
+    --na:#9aa4b2; --na-soft:#232830;
+    --sev-text:#111418; --s1:#f07178; --s2:#f39a5c; --s3:#e3b04b; --s4:#9aa4b2;
+    --shadow:none; color-scheme:dark;
+  }
+}
+/* Layout: single reading column, summary-first, evidence tables in scrollable frames */
+:root[data-theme="dark"]{color-scheme:dark;
+  --bg:#0f1216; --surface:#161a20; --surface-2:#1c2129; --text:#e7eaee; --muted:#9aa4b2; --line:#2a313b;
+  --accent:#7d9cf0; --accent-soft:#1d2740; --term-bg:#0a0d11; --term-fg:#d7dce4; --term-bg:#0a0d11; --term-fg:#d7dce4;
+  --ok:#4cc38a; --ok-soft:#14291f; --warn:#e3b04b; --warn-soft:#2c2412; --bad:#f07178; --bad-soft:#321719;
+  --na:#9aa4b2; --na-soft:#232830;
+  --sev-text:#111418; --s1:#f07178; --s2:#f39a5c; --s3:#e3b04b; --s4:#9aa4b2;
+  --shadow:none;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:15px/1.6 var(--font-body)}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+h1,h2,h3{text-wrap:balance}
+.card,.phase,.grid>*{min-width:0}
+header.hero{padding:40px 0 24px;border-bottom:1px solid var(--line);margin-bottom:28px}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600}
+h1{font-size:30px;line-height:1.25;margin:6px 0 10px}
+h2{font-size:21px;margin:44px 0 6px;padding-top:8px}
+h2 .num{color:var(--accent);margin-right:8px}
+h3{font-size:16px;margin:22px 0 8px}
+p{margin:8px 0}
+.lede{color:var(--muted);max-width:820px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:14px;font-size:13px;color:var(--muted)}
+.meta b{color:var(--text);font-weight:600}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 0}
+nav.toc a{font-size:12.5px;text-decoration:none;color:var(--text);background:var(--surface);border:1px solid var(--line);padding:4px 10px;border-radius:999px}
+nav.toc a:hover{border-color:var(--accent);color:var(--accent)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:820px){.g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.g2,.g3,.g4{grid-template-columns:1fr} h1{font-size:24px}}
+.verdict{border-left:4px solid var(--na);padding:14px 16px}
+.verdict .lbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.verdict .val{font-size:18px;font-weight:700;margin:2px 0 4px}
+.verdict p{font-size:13.5px;color:var(--muted);margin:0}
+.v-bad{border-left-color:var(--bad)} .v-bad .val{color:var(--bad)}
+.v-warn{border-left-color:var(--warn)} .v-warn .val{color:var(--warn)}
+.v-ok{border-left-color:var(--ok)} .v-ok .val{color:var(--ok)}
+.callout{background:var(--accent-soft);border:1px solid var(--line);border-radius:var(--radius);padding:14px 18px;margin:14px 0}
+.callout b{color:var(--text)}
+.stat{padding:14px 16px}
+.stat .n{font-size:26px;font-weight:700;line-height:1.1}
+.stat .d{font-size:12.5px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600;background:var(--surface-2)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.tbl table{min-width:640px}
+td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.p-ok{background:var(--ok-soft);color:var(--ok)}
+.p-warn{background:var(--warn-soft);color:var(--warn)}
+.p-bad{background:var(--bad-soft);color:var(--bad)}
+.p-na{background:var(--na-soft);color:var(--na)}
+.sev{display:inline-block;font-size:11px;font-weight:800;padding:2px 7px;border-radius:5px;color:var(--sev-text);white-space:nowrap}
+.s1{background:var(--s1)} .s2{background:var(--s2)} .s3{background:var(--s3)} .s4{background:var(--s4)}
+.bar{height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden;min-width:90px}
+.bar i{display:block;height:100%;border-radius:99px}
+.fill-ok{background:var(--ok)} .fill-warn{background:var(--warn)} .fill-bad{background:var(--bad)}
+.phases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;counter-reset:ph}
+@media (max-width:820px){.phases{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.phases{grid-template-columns:1fr}}
+.phase{position:relative;padding:14px 16px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+.phase .tag{font-size:11.5px;font-weight:700;letter-spacing:.05em}
+.phase h4{margin:4px 0 6px;font-size:15px}
+.phase p{font-size:13px;color:var(--muted);margin:0}
+.phase.done{border-top:4px solid var(--ok)} .phase.done .tag{color:var(--ok)}
+.phase.next{border-top:4px solid var(--accent)} .phase.next .tag{color:var(--accent)}
+.phase.later{border-top:4px solid var(--na)} .phase.later .tag{color:var(--na)}
+ul.tight{margin:6px 0;padding-left:20px} ul.tight li{margin:3px 0}
+.two-col{columns:2;column-gap:28px} @media (max-width:700px){.two-col{columns:1}}
+.two-col li{break-inside:avoid}
+code{font:12.5px/1.4 var(--font-mono);background:var(--surface-2);border:1px solid var(--line);padding:1px 5px;border-radius:4px;word-break:break-word}
+.muted{color:var(--muted)} .small{font-size:12.5px}
+.legend{display:flex;flex-wrap:wrap;gap:10px 18px;font-size:12.5px;color:var(--muted);margin:8px 0}
+footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+@media print{
+  nav.toc{display:none}
+  body{background:#fff;font-size:12px}
+  .card,.tbl,.phase{box-shadow:none}
+  h2{break-after:avoid} .card,.phase,tr{break-inside:avoid}
+  .tbl table{min-width:0}
+}
+/* EXHIBIT-CSS */
+.ex-index{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px 14px;margin:12px 0 18px;font-size:13px}
+.ex-index a{color:var(--text);text-decoration:none;padding:4px 0;border-bottom:1px dashed var(--line)}
+.ex-index a:hover{color:var(--accent)} .ex-index b{color:var(--accent);margin-right:6px;font-family:var(--font-mono)}
+.exhibit{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin:0 0 14px;min-width:0;scroll-margin-top:16px}
+.ex-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:8px}
+.ex-head h3{margin:0;font-size:16px;flex:1 1 260px}
+.ex-id{font-family:var(--font-mono);font-weight:600;font-size:13px;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:5px}
+.ex-issue{font-family:var(--font-mono);font-size:11.5px;color:var(--muted)}
+.ex-row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;font-size:13.5px;margin:8px 0}
+.ex-k{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding-top:3px}
+.ex-result{background:var(--surface-2);border-radius:6px;padding:8px 10px}
+.ex-src{font-size:12.5px;color:var(--muted);margin:10px 0 4px}
+pre.term{font:12.5px/1.5 var(--font-mono);background:var(--term-bg);color:var(--term-fg);border-radius:8px;padding:12px 14px;margin:4px 0 8px;overflow-x:auto;white-space:pre}
+.ex-tbl{margin:6px 0 8px} .ex-tbl table{min-width:0}
+.ex-fig{margin:8px 0} .ex-fig img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px}
+.ex-fig figcaption{font-size:12px;color:var(--muted);margin-top:4px}
+a.ev{font-family:var(--font-mono);font-size:11.5px;font-weight:600;color:var(--accent);text-decoration:none;background:var(--accent-soft);padding:1px 6px;border-radius:4px;white-space:nowrap}
+a.ev:hover{text-decoration:underline}
+.ev-line{margin-top:8px!important;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+@media (max-width:560px){.ex-row{grid-template-columns:1fr;gap:2px}}
+/* /EXHIBIT-CSS */
+</style>
+<style>
+.pl{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:5px;color:#fff;white-space:nowrap}
+.pl-nw{background:#0f766e} .pl-cp{background:#2563eb} .pl-dp{background:#c2410c} .pl-mg{background:#7c3aed}
+.blk{display:grid;grid-template-columns:56px minmax(0,1fr);gap:8px;margin:8px 0;align-items:stretch}
+.blk .lane{display:flex;align-items:center;justify-content:center;border-radius:8px;color:#fff;font-weight:700;font-size:13px}
+.blk .cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}
+.blk .c{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:5px 7px;font-size:11.5px;line-height:1.3}
+.blk .c b{display:block;font-family:var(--font-mono);font-size:11.5px}
+.blk .c.py{border:2px solid var(--bad)}
+.prin{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+@media (max-width:900px){.prin{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.prin{grid-template-columns:1fr}}
+.prin .card{padding:12px 14px}
+.prin .no{font-family:var(--font-mono);color:var(--accent);font-weight:600;font-size:12px}
+.prin h4{margin:2px 0 4px;font-size:14.5px}
+.prin p{margin:0;font-size:12.5px;color:var(--muted)}
+.dot{font-weight:700}
+.half{display:inline-block;width:.8em;height:.8em;border-radius:50%;border:1.5px solid var(--warn);background:linear-gradient(90deg,var(--warn) 50%,transparent 50%);vertical-align:-1px} .d-ok{color:var(--ok)} .d-part{color:var(--warn)} .d-no{color:var(--bad)}
+.upd{border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13.5px}
+.upd b:first-child{color:var(--accent)}
+.opt{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:820px){.opt{grid-template-columns:1fr}}
+.opt svg{width:100%;height:auto;display:block}
+.opt h3{margin:0 0 6px}
+.opt ol,.opt ul{margin:4px 0 0;padding-left:20px;font-size:13.5px}
+.dg text{fill:var(--text);font-family:var(--font-body);font-size:11px}
+.dg .s{font-size:9.5px;fill:var(--muted)}
+.dg .b{font-weight:700}
+.dg .az{fill:var(--surface-2);stroke:var(--line);stroke-width:1.2}
+.dg .cl{fill:none;stroke:var(--accent);stroke-width:1.6;stroke-dasharray:6 4}
+.dg .cp{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.2}
+.dg .wk{fill:var(--surface);stroke:var(--line);stroke-width:1}
+.dg .wit{fill:var(--warn-soft);stroke:var(--warn);stroke-width:1.2}
+.dg .gl{fill:var(--ok-soft);stroke:var(--ok);stroke-width:1.2}
+.dg .lnk{stroke:var(--bad);stroke-width:1.4;fill:none}
+.dg .lease{stroke:var(--warn);stroke-width:1.3;stroke-dasharray:3 3;fill:none}
+.dg .ctl{stroke:var(--accent);stroke-width:1.1;fill:none}
+.dg .x{stroke:var(--bad);stroke-width:2.2}
+.nines td.num{white-space:nowrap}
+dl.gl{display:grid;grid-template-columns:minmax(120px,max-content) minmax(0,1fr);gap:6px 14px;font-size:13.5px;margin:0}
+dl.gl dt{font-weight:700;font-family:var(--font-mono);font-size:12.5px}
+dl.gl dd{margin:0;color:var(--text)}
+@media (max-width:560px){dl.gl{grid-template-columns:1fr} dl.gl dd{margin-bottom:6px}}
+</style>
+<div class="wrap">
+<header class="hero">
+  <div class="eyebrow">Compute Portal &middot; HA and backup architecture &middot; Review r1</div>
+  <h1>Building on the Yoonil CTO spec: how the HA and backup design takes it to 100K users and 99.99%</h1>
+  <p class="lede">I started from Yoonil's Platform Architecture Specification and checked each of its proposals against two targets: 100,000 registered users and 99.99% availability, which allows 52.6 minutes of downtime a year. Most of the spec carries over as it is. A few parts change so that the platform keeps running when a server or a whole zone fails. Two items, control-plane placement and worker sizing, are still under review, and I would like your views on them.</p>
+  <div class="meta">
+    <span><b>Presenter</b> Seungjin Kwack</span>
+    <span><b>Deck</b> ComputePortal Architecture, r1 (10 December 2026), 8 slides</span>
+    <span><b>Baseline</b> ComputePortal Platform Architecture Specification (Yoonil, revised 26 November); design Rev.5.0 → Rev.6.x</span>
+    <span><b>Status</b> design stage; sections 8 and 9 under review</span>
+    <span><b>Length</b> about 15 minutes plus discussion</span>
+  </div>
+  <nav class="toc" aria-label="Sections">
+    <a href="#s1">1. Summary</a><a href="#s2">2. Availability levels</a><a href="#s3">3. CTO spec review</a><a href="#s4">4. Gap matrix</a><a href="#s5">5. Design principles</a><a href="#s6">6. Planes and 41 blocks</a>
+    <a href="#s7">7. Redundancy</a><a href="#s8">8. Control placement</a><a href="#s9">9. Worker nodes</a><a href="#s10">10. For discussion</a><a href="#gl">Terms</a><a href="#ref">Reference R1</a>
+  </nav>
+</header>
+
+<section id="s1">
+  <h2><span class="num">1</span>Summary</h2>
+  <div class="grid g4">
+    <div class="card verdict v-ok"><div class="lbl">Adopted</div><div class="val">6 of 11 proposals</div><p>Single-use quotes, deposit lots, signing on the user's device, sanctions freeze, two payment rails, three regions.</p></div>
+    <div class="card verdict v-warn"><div class="lbl">Modified</div><div class="val">3 proposals</div><p>Same intent, different shape: Purser, the Marketplace orchestrator, and a backup payment path.</p></div>
+    <div class="card verdict v-bad"><div class="lbl">Not adopted</div><div class="val">2 proposals</div><p>Both fix the platform to one VM, which caps availability at about 99.9% a year.</p></div>
+    <div class="card verdict"><div class="lbl">Under review</div><div class="val">2 open items</div><p>Where to place the Kubernetes control plane across zones, and how many worker servers 100K users need.</p></div>
+  </div>
+  <div class="callout"><b>Bottom line.</b> The spec's business logic stays: no double charge, refunds by deposit lot, no private keys on our servers, sanctions as a hard stop, and data kept in its home region. What changes is the hosting model. A single VM running docker-compose cannot stay within 52.6 minutes of downtime a year, so after launch the platform services move in stages onto clusters spread across three zones. The VM stays as a warm standby during the move.</div>
+</section>
+
+<section id="s2">
+  <h2><span class="num">2</span>Availability levels: what 99.99% means</h2>
+  <p class="muted">Availability is the share of time a service works. Each extra "nine" cuts the allowed downtime by a factor of ten.</p>
+  <div class="tbl nines"><table>
+    <thead><tr><th>Level</th><th class="num">Downtime per year</th><th class="num">Per month</th><th>Where it is typically used</th></tr></thead>
+    <tbody>
+      <tr><td>99.5% (spec D-14 lean for launch)</td><td class="num">about 43.8 hours</td><td class="num">about 3.65 hours</td><td>Early-stage or internal services</td></tr>
+      <tr><td>99.9% ("three nines")</td><td class="num">about 8.8 hours</td><td class="num">about 43.8 minutes</td><td>Typical ceiling of a single server or VM</td></tr>
+      <tr><td><b>99.99% ("four nines", our target)</b></td><td class="num"><b>52.6 minutes</b></td><td class="num"><b>about 4.4 minutes</b></td><td>Enterprise systems, e-commerce</td></tr>
+      <tr><td>99.999% ("five nines")</td><td class="num">about 5.3 minutes</td><td class="num">about 26 seconds</td><td>Core financial networks, telecom backbone, aviation, medical systems</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout">Across the industry, <b>99.99%</b> is the usual target for enterprise systems and e-commerce. <b>Five nines (99.999%)</b> is expected of core financial networks, telecom backbone networks, aviation and medical systems. Compute Portal sells compute and takes payments, which puts it in the 99.99% class. Five nines would need multiple sites and a large 24-hour operations team, which this platform does not need.</div>
+  <p class="small muted">Arithmetic: a year has 525,960 minutes, and 0.01% of that is 52.6 minutes. The CTO spec leans towards 99.5% a month for launch (decision D-14). 99.99% is the target the design grows into after launch.</p>
+</section>
+
+<section id="s3">
+  <h2><span class="num">3</span>Review of the CTO spec: 6 adopted, 3 modified, 2 not adopted</h2>
+  <p class="muted">Every proposal faced two tests. (1) Does it break at 100,000 users? (2) Does it fit within 99.99%, that is 52.6 minutes of downtime a year? A proposal that fails either test is not adopted as is.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>CTO spec proposal</th><th>Verdict</th><th>Where it lands in the design</th><th>Reason</th></tr></thead>
+    <tbody>
+      <tr><td>Single-use quotes: Pricing module C9 checks a quote and moves it from "live" to "consumed" in one step</td><td><span class="pill p-ok">Adopted</span></td><td>CP-16 quote validator</td><td>The same quote can never be charged twice</td></tr>
+      <tr><td>Deposit lot ledger: each deposit is its own "lot", refundable for 90 days; spend the oldest lot first, refund the newest first</td><td><span class="pill p-ok">Adopted</span></td><td>DP-9 deposit lot ledger</td><td>A single balance cannot say which deposit to refund, or how much</td></tr>
+      <tr><td>Signing on the user's device (cp-wallet with WalletConnect v2 and EIP-7702)</td><td><span class="pill p-ok">Adopted</span></td><td>DP-10 signing component</td><td>Our servers never hold private keys, which limits the damage of a break-in</td></tr>
+      <tr><td>OFAC sanctions screening and freeze, with no automatic release</td><td><span class="pill p-ok">Adopted</span></td><td>MG-9 sanctions and freeze</td><td>Regulatory compliance comes before availability</td></tr>
+      <tr><td>Two payment rails, card (Stripe) and crypto (x402), behind one checkout</td><td><span class="pill p-ok">Adopted</span></td><td>CP-17 rail router</td><td>Business cards and crypto payments use the same order model</td></tr>
+      <tr><td>Three regions (eu-west, us-east, ap-south) with data kept in its home region</td><td><span class="pill p-ok">Adopted</span></td><td>CP-18 region router</td><td>Where data lives is part of the design, not a deployment option</td></tr>
+      <tr><td>Purser: a read-only watcher for payments and refunds</td><td><span class="pill p-warn">Modified</span></td><td>Merged into MG-8 reconciler</td><td>Cross-checking has to cover service, ledger and metering as well as payments</td></tr>
+      <tr><td>Marketplace backend as the single orchestrator</td><td><span class="pill p-warn">Modified</span></td><td>Split into CP-14 order gate and CP-17 rail router</td><td>The spec itself recommends splitting it once it passes 500 lines of code</td></tr>
+      <tr><td>One crypto payment processor only (Coinbase CDP)</td><td><span class="pill p-warn">Modified</span></td><td>CP-11 keeps CDP as primary and a backup path (PayAI, not yet confirmed)</td><td>CDP has not confirmed an uptime commitment (SLA), so a backup path stays; if both fail, payment stops safely</td></tr>
+      <tr><td>Seventeen invariants (I1–I17), the rules that must always hold</td><td><span class="pill p-bad">Not adopted as is</span></td><td>I16 dropped; the other sixteen mapped to the blocks that enforce them</td><td>I16 fixes the platform to one VM with docker-compose, which conflicts with the target</td></tr>
+      <tr><td>All platform services on one VM with docker-compose</td><td><span class="pill p-bad">Not adopted</span></td><td>Zone-spread clusters after launch; the VM becomes a warm standby</td><td>One VM tops out around 99.9% a year, so 52.6 minutes is out of reach</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small muted">The spec later grew to 33 invariants (I1–I33); the design maps all of them in Rev.6.8.</p>
+</section>
+
+<section id="s4">
+  <h2><span class="num">4</span>Gap matrix: 12 capabilities the target needs</h2>
+  <p class="muted">The CTO spec and the design measured against the same 12 capabilities. <span class="dot d-ok">●</span> covered &middot; <i class="half" aria-label="partly"></i> partly &middot; <span class="dot d-no">○</span> not yet covered. Most "not yet" items are ones the spec deliberately left for later milestones.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Capability</th><th>CTO spec</th><th>Design</th><th>Design status</th></tr></thead>
+    <tbody>
+      <tr><td>More than one zone and server (no single host)</td><td><span class="dot d-no">○</span> one VM</td><td>Zone-spread clusters; the VM as warm standby</td><td><span class="dot d-ok">●</span></td></tr>
+      <tr><td>Data kept in its home region (GDPR, SOC 2, PDPA)</td><td><span class="dot d-ok">●</span> three regions</td><td>CP-18 region router enforces it</td><td><span class="dot d-ok">●</span></td></tr>
+      <tr><td>No double charge on quote and payment</td><td><span class="dot d-ok">●</span> C9 single use</td><td>CP-16 single use plus a lock on each quote in CP-17</td><td><span class="dot d-ok">●</span></td></tr>
+      <tr><td>Refund eligibility, partial refunds</td><td><span class="dot d-ok">●</span> 90-day lots</td><td>DP-9 lot ledger: spend oldest first, refund newest first</td><td><span class="dot d-ok">●</span></td></tr>
+      <tr><td>Sanctions screening and freeze (OFAC)</td><td><span class="dot d-ok">●</span></td><td>MG-9, no automatic release, audit log</td><td><span class="dot d-ok">●</span></td></tr>
+      <tr><td>No private keys on our servers</td><td><span class="dot d-ok">●</span> signing on the device</td><td>DP-10 with WalletConnect / EIP-7702</td><td><span class="dot d-ok">●</span></td></tr>
+      <tr><td>Recovery targets (RTO, RPO) and disaster-recovery rehearsal</td><td><i class="half" aria-label="partly"></i> leans only: SLO 99.5% a month (D-14), daily full backup plus 15-minute WAL (D-17); warm standby to be evaluated after milestone M5</td><td>MG-10 disaster-recovery orchestrator with a quarterly rehearsal</td><td><span class="dot d-ok">●</span></td></tr>
+      <tr><td>HA for the platform's own five services</td><td><span class="dot d-no">○</span> one compose host</td><td>Kubernetes Deployments, PodDisruptionBudgets and spreading across zones</td><td><span class="dot d-ok">●</span></td></tr>
+      <tr><td>Backups stored off site</td><td><i class="half" aria-label="partly"></i> backup lean (D-17), off-site not stated</td><td>DP-3 volumes to S3; DP-9 database log (WAL) to S3 every 5 minutes</td><td><span class="dot d-ok">●</span></td></tr>
+      <tr><td>Monitoring, SLOs, usage metering</td><td><i class="half" aria-label="partly"></i> Purser only</td><td>MG-1, MG-6, MG-8 plus payment metrics</td><td><span class="dot d-ok">●</span></td></tr>
+      <tr><td>Chaos testing and rehearsal</td><td><span class="dot d-no">○</span></td><td>Eight failure tests, each with pass criteria</td><td><span class="dot d-ok">●</span></td></tr>
+      <tr><td>Order of restart after recovery</td><td><span class="dot d-no">○</span></td><td>MG-10 restart gate: ledger → payments → runtime</td><td><span class="dot d-ok">●</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="upd"><b>What "M5" means.</b> The CTO spec plans the build as milestones M0–M8. <b>M5 is the end-to-end funnel milestone (19–30 January)</b>: a web demo of configure → size → quote → pay → deploy, with ten green end-to-end runs in a row. The spec evaluates a warm standby for the VM after M5, and its availability and backup figures (D-14, D-17) are still leans, not committed numbers.</div>
+  <p class="small muted">"Covered" means the design addresses it. Every recovery time is a design value until a rehearsal measures it (principle 05). The restart order now puts the ledger first: payments must never be accepted before the ledger can record them (corrected in Rev.6.8).</p>
+</section>
+
+<section id="s5">
+  <h2><span class="num">5</span>Design principles: ten rules for trade-offs</h2>
+  <p class="muted">The spec decides what the system does. These principles decide what we refuse to give up first, and every later trade-off is judged against them.</p>
+  <div class="prin">
+    <div class="card"><div class="no">01</div><h4>Irreversible first</h4><p>On-chain transfers cannot be cancelled or charged back. If a step can't be undone, move it later, check first, or add a person.</p></div>
+    <div class="card"><div class="no">02</div><h4>Automatic vs human</h4><p>If it can be undone, automate it. Four levels: automatic, semi-automatic (draining a server), manual approval (region failover), never automatic (regulatory).</p></div>
+    <div class="card"><div class="no">03</div><h4>Fail-closed</h4><p>When in doubt, stop. If wrongly allowing costs more than wrongly blocking (double charges, money going the wrong way), block.</p></div>
+    <div class="card"><div class="no">04</div><h4>One copy-maker per layer</h4><p>Never copy data twice. The database copies itself (one synchronous standby, one remote copy); volumes keep 3 copies; no database on top of copied storage.</p></div>
+    <div class="card"><div class="no">05</div><h4>Measure first</h4><p>A recovery time that was never rehearsed is a number on paper. Design values: zone loss 60 s, region failover 30 min, full restore 75 min (volumes excluded).</p></div>
+    <div class="card"><div class="no">06</div><h4>Record rejections</h4><p>Write down what we dropped and when to revisit: Longhorn storage → Rook-Ceph above 10 nodes; PostgreSQL → distributed SQL above 5,000 writes per second.</p></div>
+    <div class="card"><div class="no">07</div><h4>Constraints first</h4><p>One hosting provider, so the 3 zones are logical and a second region backs them up. No 24-hour on-call, so failover is automatic by default.</p></div>
+    <div class="card"><div class="no">08</div><h4>Spend on the biggest delay</h4><p>Put effort where the time goes: database promotion takes 55 s; moving the virtual IP takes 2 s to detect + 2 s to move + 2 s to check.</p></div>
+    <div class="card"><div class="no">09</div><h4>No customer harm</h4><p>A test passes when no customer lost money and the service works. Ledger promotion: back in 60 s, at most 5 min of data at risk, and lot balances exact.</p></div>
+    <div class="card"><div class="no">10</div><h4>Closed loop</h4><p>Measurements change the design: if ledger writes take over 2 ms (99th percentile), move to faster storage; if a restore rehearsal fails twice, replace the backup tool.</p></div>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="num">6</span>Four planes and 41 blocks</h2>
+  <p class="muted">The design splits the system into 41 functional blocks, grouped into four "planes" by how they fail and how fast they must respond. Handling money is a separate question, so it gets no fifth plane. Instead, the four blocks that move funds are marked inside the control plane as the <b>payment (PY) boundary</b>, shown with a red outline.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Plane</th><th>Role</th><th>State and response time</th><th class="num">Blocks</th></tr></thead>
+    <tbody>
+      <tr><td><span class="pl pl-nw">NW</span> Network</td><td>The path requests travel</td><td>Keeps no state; milliseconds per hop</td><td class="num">3</td></tr>
+      <tr><td><span class="pl pl-cp">CP</span> Control</td><td>Decides what runs where</td><td>State in etcd and the database; 100–300 ms</td><td class="num">18</td></tr>
+      <tr><td><span class="pl pl-dp">DP</span> Data</td><td>Actually runs and stores things</td><td>Volumes and databases; seconds to minutes</td><td class="num">10</td></tr>
+      <tr><td><span class="pl pl-mg">MG</span> Management</td><td>Monitoring, fault handling, releases, metering</td><td>Time-series data; minutes to hours</td><td class="num">10</td></tr>
+    </tbody>
+  </table></div>
+  <div class="blk"><div class="lane" style="background:#0f766e">NW</div><div class="cells">
+    <div class="c"><b>NW-1</b>edge-gateway</div><div class="c"><b>NW-2</b>sandbox-netpol</div><div class="c"><b>NW-3</b>node-mesh-ops</div></div></div>
+  <div class="blk"><div class="lane" style="background:#2563eb">CP</div><div class="cells">
+    <div class="c"><b>CP-1</b>agent-identity</div><div class="c"><b>CP-2</b>compute-request-api</div><div class="c"><b>CP-3</b>quota-admission</div><div class="c"><b>CP-4</b>cluster-controller</div><div class="c"><b>CP-5</b>sandbox-scheduler</div><div class="c"><b>CP-6</b>lifecycle-manager</div><div class="c"><b>CP-7</b>autoscale-controller</div><div class="c"><b>CP-8</b>agent-registry</div><div class="c"><b>CP-9</b>agent-policy-pdp</div>
+    <div class="c py"><b>CP-10</b>payment-gateway</div><div class="c py"><b>CP-11</b>settlement-router</div><div class="c"><b>CP-12</b>sizing-broker</div><div class="c"><b>CP-13</b>pricing-engine</div><div class="c py"><b>CP-14</b>order-gate</div><div class="c py"><b>CP-15</b>spend-authorizer</div><div class="c"><b>CP-16</b>quote-pos-validator</div><div class="c"><b>CP-17</b>checkout-rail-router</div><div class="c"><b>CP-18</b>region-router</div></div></div>
+  <div class="blk"><div class="lane" style="background:#c2410c">DP</div><div class="cells">
+    <div class="c"><b>DP-1</b>sandbox-runtime</div><div class="c"><b>DP-2</b>gpu-partitioner</div><div class="c"><b>DP-3</b>volume-provisioner</div><div class="c"><b>DP-4</b>state-store</div><div class="c"><b>DP-5</b>agent-sandboxes</div><div class="c"><b>DP-6</b>prepaid-wallet</div><div class="c"><b>DP-7</b>sizing-runner</div><div class="c"><b>DP-8</b>gb10-validate</div><div class="c"><b>DP-9</b>deposit-lot-ledger</div><div class="c"><b>DP-10</b>wallet-sign-gateway</div></div></div>
+  <div class="blk"><div class="lane" style="background:#7c3aed">MG</div><div class="cells">
+    <div class="c"><b>MG-1</b>metrics-collector</div><div class="c"><b>MG-2</b>fault-orchestrator</div><div class="c"><b>MG-3</b>cert-lifecycle</div><div class="c"><b>MG-4</b>deploy-engine</div><div class="c"><b>MG-5</b>capacity-planner</div><div class="c"><b>MG-6</b>usage-meter</div><div class="c"><b>MG-7</b>portfolio-reporter</div><div class="c"><b>MG-8</b>settlement-reconciler</div><div class="c"><b>MG-9</b>sanctions-screener</div><div class="c"><b>MG-10</b>dr-orchestrator</div></div></div>
+  <p class="small muted">Block names: NW = network, CP = control, DP = data, MG = management; the number is just an identifier. Seven blocks come straight from the CTO spec (grey outline in the deck), for example CP-16, CP-17, CP-18, DP-9, DP-10 and MG-9. Rev.6.8 adds three more blocks (CP-19, DP-11, MG-11) for a total of 44.</p>
+</section>
+
+<section id="s7">
+  <h2><span class="num">7</span>Redundancy class for every block</h2>
+  <p class="muted">Each block gets exactly one way of surviving a failure. The class decides where its standby lives and how fast it comes back.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Class</th><th>What it means</th><th>Blocks</th><th>Where the standby is</th><th class="num">Back in (RTO)</th><th class="num">Data at risk (RPO)</th></tr></thead>
+    <tbody>
+      <tr><td><b>Active-active</b> (22)</td><td>Several copies serve traffic at once; state is kept outside them</td><td>NW-1; CP-1–3, CP-5–18; DP-1; MG-1, MG-3, MG-4</td><td>Copies in the same and other zones</td><td class="num">0 s</td><td class="num">none</td></tr>
+      <tr><td><b>Active-standby</b> (8)</td><td>A standby receives every change and is promoted if the main copy fails</td><td>DP-4, DP-6, DP-7, DP-9; MG-2, MG-5, MG-6, MG-8</td><td>Synchronous standby</td><td class="num">≤ 60 s</td><td class="num">none</td></tr>
+      <tr><td><b>N+1</b> (5)</td><td>One spare server or path beyond what is needed</td><td>NW-2, NW-3, DP-2, DP-3; CP-4 (one of three cells spare)</td><td>One spare of three; 3 data copies</td><td class="num">≤ 10 s</td><td class="num">none</td></tr>
+      <tr><td><b>Stateless</b> (6)</td><td>Nothing to recover; a new copy is simply started</td><td>DP-1 (sandboxes), DP-5, DP-8, DP-10; MG-7, MG-9 (list cache)</td><td>None; start a new one</td><td class="num">≤ 120 s</td><td class="num">n/a</td></tr>
+      <tr><td><b>Disaster recovery only</b></td><td>Started only when a whole region is lost</td><td>CP-4 and DP-4 recovery copies; DP-9 database log to S3; MG-10</td><td>A second site in the same jurisdiction (eu-west → another EU site)</td><td class="num">≤ 30 min</td><td class="num">≤ 5 min</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout">CP-4 counts as N+1 because it runs as three cells. Peak load is 208 requests per second (RPS) and each cell handles 120 RPS (3 workers × 40 RPS), so three cells give 360 RPS, or 1.73× peak. With one cell lost, the other two still give 240 RPS, 1.15× peak.</div>
+  <p class="small muted">Count note: DP-1 appears both as active-active (the runtime) and stateless (the sandboxes), and MG-10 appears only in the disaster-recovery row; this will be tidied so each block is counted once. The r1 deck sent EU recovery copies to us-east; Rev.6.8 keeps them inside the EU (GDPR).</p>
+</section>
+
+<section id="s8">
+  <h2><span class="num">8</span>Control-plane placement: the options in pictures <span class="pill p-warn" style="vertical-align:middle">Under review</span></h2>
+  <p class="muted">The Kubernetes control plane is the cluster's "brain". Its memory, etcd, normally runs as three members, and a change is saved only when a majority (2 of 3) agree. That majority is called a <b>quorum</b>. The question is where to put the members so that losing a whole zone (AZ) does not take the brain with it.</p>
+  <div class="card" style="padding:12px 16px;margin-bottom:12px"><svg class="dg" viewBox="0 0 600 34" role="img" aria-label="Legend" style="max-width:640px"><rect class="az" x="4" y="8" width="26" height="18" rx="3"/><text x="36" y="21">zone (AZ)</text><rect class="cp" x="110" y="8" width="26" height="18" rx="3"/><text x="142" y="21">control node + etcd</text><rect class="wk" x="268" y="8" width="26" height="18" rx="3"/><text x="300" y="21">worker</text><line class="lnk" x1="356" y1="17" x2="386" y2="17"/><text x="392" y="21">etcd traffic</text><rect class="cl" x="474" y="8" width="26" height="18" rx="3"/><text x="506" y="21">one cluster</text></svg></div>
+
+  <div class="card opt" style="margin-bottom:12px">
+    <svg class="dg" viewBox="0 0 520 250" role="img" aria-label="Option 1: three independent cells, one control node each">
+      <rect class="gl" x="150" y="6" width="220" height="26" rx="5"/><text x="260" y="23" text-anchor="middle" class="b">GSLB: sends users to live cells</text>
+      <g><rect class="az" x="10" y="48" width="160" height="190" rx="8"/><text x="20" y="66" class="b">AZ-A · cell 1</text><rect class="cl" x="18" y="74" width="144" height="156" rx="6"/><rect class="cp" x="50" y="86" width="80" height="34" rx="4"/><text x="90" y="101" text-anchor="middle">control ×1</text><text x="90" y="114" text-anchor="middle" class="s">etcd: 1 member</text><rect class="wk" x="28" y="140" width="38" height="26" rx="3"/><rect class="wk" x="71" y="140" width="38" height="26" rx="3"/><rect class="wk" x="114" y="140" width="38" height="26" rx="3"/><text x="90" y="186" text-anchor="middle" class="s">3 workers</text><text x="90" y="210" text-anchor="middle" class="s">own cluster</text></g>
+      <g><rect class="az" x="180" y="48" width="160" height="190" rx="8"/><text x="190" y="66" class="b">AZ-B · cell 2</text><rect class="cl" x="188" y="74" width="144" height="156" rx="6"/><rect class="cp" x="220" y="86" width="80" height="34" rx="4"/><text x="260" y="101" text-anchor="middle">control ×1</text><text x="260" y="114" text-anchor="middle" class="s">etcd: 1 member</text><rect class="wk" x="198" y="140" width="38" height="26" rx="3"/><rect class="wk" x="241" y="140" width="38" height="26" rx="3"/><rect class="wk" x="284" y="140" width="38" height="26" rx="3"/><text x="260" y="186" text-anchor="middle" class="s">3 workers</text><text x="260" y="210" text-anchor="middle" class="s">own cluster</text></g>
+      <g><rect class="az" x="350" y="48" width="160" height="190" rx="8"/><text x="360" y="66" class="b">AZ-C · cell 3</text><rect class="cl" x="358" y="74" width="144" height="156" rx="6"/><rect class="cp" x="390" y="86" width="80" height="34" rx="4"/><text x="430" y="101" text-anchor="middle">control ×1</text><text x="430" y="114" text-anchor="middle" class="s">etcd: 1 member</text><rect class="wk" x="368" y="140" width="38" height="26" rx="3"/><rect class="wk" x="411" y="140" width="38" height="26" rx="3"/><rect class="wk" x="454" y="140" width="38" height="26" rx="3"/><text x="430" y="186" text-anchor="middle" class="s">3 workers</text><text x="430" y="210" text-anchor="middle" class="s">own cluster</text></g>
+      <line class="ctl" x1="210" y1="32" x2="90" y2="48"/><line class="ctl" x1="260" y1="32" x2="260" y2="48"/><line class="ctl" x1="310" y1="32" x2="430" y2="48"/>
+    </svg>
+    <div><h3>Option 1 · three cells, one control node each <span class="pill p-ok">r1 preference</span></h3>
+      <p class="small muted">Each zone runs its own complete cluster, called a cell. The cells share nothing, so no etcd traffic ever crosses a zone.</p>
+      <ol><li><b>Normally:</b> GSLB (global load balancing) spreads users across the three cells.</li>
+        <li><b>A zone fails:</b> GSLB stops sending traffic there within 10 s, and the other two cells carry the load.</li>
+        <li><b>One control node fails:</b> that cell keeps running what it already has, but cannot start or move anything until etcd is restored from a snapshot (about 3 min).</li></ol>
+      <p class="small"><b>Weak point:</b> each cell's brain has no spare. And because the cells don't know about each other, nothing moves a dead cell's sandboxes to another cell.</p></div>
+  </div>
+
+  <div class="card opt" style="margin-bottom:12px">
+    <svg class="dg" viewBox="0 0 520 250" role="img" aria-label="Option 2: one stretched cluster with five etcd members across three zones">
+      <rect class="az" x="10" y="20" width="160" height="200" rx="8"/><text x="20" y="38" class="b">AZ-A</text>
+      <rect class="az" x="180" y="20" width="160" height="200" rx="8"/><text x="190" y="38" class="b">AZ-B</text>
+      <rect class="az" x="350" y="20" width="160" height="200" rx="8"/><text x="360" y="38" class="b">AZ-C</text>
+      <rect class="cl" x="4" y="10" width="512" height="236" rx="10"/><text x="260" y="242" text-anchor="middle" class="s">one cluster stretched over three zones</text>
+      <rect class="cp" x="24" y="56" width="60" height="30" rx="4"/><text x="54" y="75" text-anchor="middle">etcd 1</text>
+      <rect class="cp" x="96" y="56" width="60" height="30" rx="4"/><text x="126" y="75" text-anchor="middle">etcd 2</text>
+      <rect class="cp" x="194" y="56" width="60" height="30" rx="4"/><text x="224" y="75" text-anchor="middle">etcd 3</text>
+      <rect class="cp" x="266" y="56" width="60" height="30" rx="4"/><text x="296" y="75" text-anchor="middle">etcd 4</text>
+      <rect class="cp" x="400" y="56" width="60" height="30" rx="4"/><text x="430" y="75" text-anchor="middle">etcd 5</text>
+      <path class="lnk" d="M84 86 Q170 130 194 86"/><path class="lnk" d="M156 86 Q300 150 400 86"/><path class="lnk" d="M326 86 Q365 115 400 86"/><path class="lnk" d="M54 86 Q240 175 430 86"/>
+      <text x="260" y="148" text-anchor="middle" class="s">every write waits for 3 of 5 votes across zones</text>
+      <rect class="wk" x="40" y="170" width="38" height="24" rx="3"/><rect class="wk" x="92" y="170" width="38" height="24" rx="3"/>
+      <rect class="wk" x="210" y="170" width="38" height="24" rx="3"/><rect class="wk" x="262" y="170" width="38" height="24" rx="3"/>
+      <rect class="wk" x="380" y="170" width="38" height="24" rx="3"/><rect class="wk" x="432" y="170" width="38" height="24" rx="3"/>
+    </svg>
+    <div><h3>Option 2 · one cluster stretched over three zones, five etcd members <span class="pill p-warn">r1 fallback</span></h3>
+      <p class="small muted">There is a single cluster, and its five etcd members sit 2 + 2 + 1 across the zones. Saving a change needs 3 of the 5 votes.</p>
+      <ol><li><b>Normally:</b> every write to the cluster travels between zones and waits for 3 votes. That works only if zone-to-zone latency is low and steady (the r1 condition: round trip p99 ≤ 10 ms, jitter ≤ 5 ms).</li>
+        <li><b>AZ-A fails:</b> 2 votes are lost, and the 3 left in AZ-B and AZ-C still make a majority, so the cluster carries on.</li>
+        <li><b>One more member fails after that:</b> only 2 of 5 remain, there is no majority, and the brain stops.</li></ol>
+      <p class="small"><b>Why it is hard:</b> it bets the whole cluster on the quality of the links between zones. <b>Measured since r1:</b> putting control nodes in different zones did not work on our links, so this option is set aside (see the update below).</p></div>
+  </div>
+
+  <div class="card opt" style="margin-bottom:12px">
+    <svg class="dg" viewBox="0 0 520 250" role="img" aria-label="Option 3: all three control nodes in one zone">
+      <rect class="az" x="10" y="20" width="160" height="210" rx="8"/><text x="20" y="38" class="b">AZ-A</text>
+      <rect class="az" x="180" y="20" width="160" height="210" rx="8"/><text x="190" y="38" class="b">AZ-B</text>
+      <rect class="az" x="350" y="20" width="160" height="210" rx="8"/><text x="360" y="38" class="b">AZ-C</text>
+      <rect class="cl" x="4" y="10" width="512" height="230" rx="10"/>
+      <rect class="cp" x="22" y="52" width="42" height="40" rx="4"/><text x="43" y="76" text-anchor="middle" class="s">rack 1</text>
+      <rect class="cp" x="69" y="52" width="42" height="40" rx="4"/><text x="90" y="76" text-anchor="middle" class="s">rack 2</text>
+      <rect class="cp" x="116" y="52" width="42" height="40" rx="4"/><text x="137" y="76" text-anchor="middle" class="s">rack 3</text>
+      <text x="90" y="110" text-anchor="middle" class="s">all 3 control nodes here</text>
+      <line class="ctl" x1="158" y1="72" x2="229" y2="150"/><line class="ctl" x1="158" y1="72" x2="399" y2="150"/>
+      <rect class="wk" x="40" y="150" width="38" height="24" rx="3"/><rect class="wk" x="92" y="150" width="38" height="24" rx="3"/>
+      <rect class="wk" x="210" y="150" width="38" height="24" rx="3"/><rect class="wk" x="262" y="150" width="38" height="24" rx="3"/>
+      <rect class="wk" x="380" y="150" width="38" height="24" rx="3"/><rect class="wk" x="432" y="150" width="38" height="24" rx="3"/>
+      <line class="x" x1="20" y1="30" x2="160" y2="220"/><line class="x" x1="160" y1="30" x2="20" y2="220"/>
+      <text x="90" y="205" text-anchor="middle" class="s">if AZ-A dies, the brain dies</text>
+    </svg>
+    <div><h3>Option 3 · all control nodes in one zone (Rev.6.6) <span class="pill p-bad">Rejected</span></h3>
+      <p class="small muted">All three etcd members sit in AZ-A on separate racks, so the votes never cross a zone and latency is not a problem.</p>
+      <ol><li><b>Normally:</b> fast and stable.</li>
+        <li><b>A server or rack fails:</b> 2 of 3 remain, and the cluster carries on.</li>
+        <li><b>AZ-A fails:</b> the whole brain is gone. Running workloads in AZ-B and AZ-C keep going for a while, but nothing can be restarted, moved or scaled. Rebuilding takes about 12 minutes, more than the yearly budget can absorb.</li></ol></div>
+  </div>
+
+  <div class="card opt">
+    <svg class="dg" viewBox="0 0 520 260" role="img" aria-label="Rev.6.8: zone-local cells with three control nodes each, plus a continuity layer and a witness">
+      <rect class="gl" x="10" y="6" width="500" height="34" rx="6"/><text x="260" y="21" text-anchor="middle" class="b">continuity layer (outside Kubernetes)</text><text x="260" y="34" text-anchor="middle" class="s">service map · arbiter · relocation · GSLB/DNS</text>
+      <g><rect class="az" x="10" y="56" width="150" height="190" rx="8"/><text x="20" y="74" class="b">AZ-A · cell A</text><rect class="cl" x="17" y="82" width="136" height="156" rx="6"/><rect class="cp" x="26" y="92" width="36" height="32" rx="4"/><rect class="cp" x="67" y="92" width="36" height="32" rx="4"/><rect class="cp" x="108" y="92" width="36" height="32" rx="4"/><text x="85" y="140" text-anchor="middle" class="s">3 control · 3 racks</text><path class="lnk" d="M62 108 H67 M103 108 H108"/><rect class="wk" x="30" y="160" width="34" height="24" rx="3"/><rect class="wk" x="68" y="160" width="34" height="24" rx="3"/><rect class="wk" x="106" y="160" width="34" height="24" rx="3"/><text x="85" y="206" text-anchor="middle" class="s">etcd stays in this zone</text></g>
+      <g><rect class="az" x="170" y="56" width="150" height="190" rx="8"/><text x="180" y="74" class="b">AZ-B · cell B</text><rect class="cl" x="177" y="82" width="136" height="156" rx="6"/><rect class="cp" x="186" y="92" width="36" height="32" rx="4"/><rect class="cp" x="227" y="92" width="36" height="32" rx="4"/><rect class="cp" x="268" y="92" width="36" height="32" rx="4"/><text x="245" y="140" text-anchor="middle" class="s">3 control · 3 racks</text><path class="lnk" d="M222 108 H227 M263 108 H268"/><rect class="wk" x="190" y="160" width="34" height="24" rx="3"/><rect class="wk" x="228" y="160" width="34" height="24" rx="3"/><rect class="wk" x="266" y="160" width="34" height="24" rx="3"/><text x="245" y="206" text-anchor="middle" class="s">etcd stays in this zone</text></g>
+      <g><rect class="az" x="330" y="56" width="110" height="190" rx="8"/><text x="338" y="74" class="b">AZ-C · cell C</text><rect class="cl" x="336" y="82" width="98" height="156" rx="6"/><rect class="cp" x="342" y="92" width="26" height="32" rx="4"/><rect class="cp" x="372" y="92" width="26" height="32" rx="4"/><rect class="cp" x="402" y="92" width="26" height="32" rx="4"/><text x="385" y="140" text-anchor="middle" class="s">3 control</text><rect class="wk" x="350" y="160" width="34" height="24" rx="3"/><rect class="wk" x="388" y="160" width="34" height="24" rx="3"/></g>
+      <rect class="wit" x="450" y="56" width="62" height="80" rx="6"/><text x="481" y="80" text-anchor="middle" class="b">witness</text><text x="481" y="96" text-anchor="middle" class="s">1 small VM</text><text x="481" y="110" text-anchor="middle" class="s">1 lease vote</text><text x="481" y="124" text-anchor="middle" class="s">no data</text>
+      <line class="lease" x1="85" y1="40" x2="85" y2="56"/><line class="lease" x1="245" y1="40" x2="245" y2="56"/><line class="lease" x1="385" y1="40" x2="385" y2="56"/><line class="lease" x1="481" y1="40" x2="481" y2="56"/>
+      <text x="481" y="160" text-anchor="middle" class="s">dashed = lease</text><text x="481" y="173" text-anchor="middle" class="s">(slow, light)</text>
+    </svg>
+    <div><h3>Update after measurement (Rev.6.8) · zone-local cells with three control nodes each</h3>
+      <p class="small muted">This keeps option 1's idea of cells that share nothing, but gives each cell a full three-member brain inside its own zone. A small layer outside the cells moves work when a whole zone dies.</p>
+      <ol><li><b>A server or rack fails:</b> the cell keeps 2 of 3 votes and carries on. Unlike option 1, it loses nothing.</li>
+        <li><b>A whole zone fails:</b> GSLB drops it within 10 s. Then 2 of 3 observers agree it is dead, the arbiter fences it, the ledger database is promoted in another cell within about 60 s, and the dead cell's sandboxes are restarted elsewhere from the service map in 1–5 minutes.</li>
+        <li><b>What crosses zones:</b> only a light "lease" (a time-limited permission to be in charge), renewed about once a second with 30-second timeouts. This avoids the heavy etcd traffic that failed between zones.</li></ol>
+      <p class="small"><b>Still to prove:</b> that the lease holds on the same links (measurement gate G1). If it does not, failover stays automatic except the final promotion, which a person approves.</p></div>
+  </div>
+  <div class="upd"><b>Why this changed.</b> In r1, option 1 was preferred and option 2 kept as a fallback. Measurement then showed that control nodes cannot sit one per zone on our links, which rules out option 2 and every other stretched layout. The next step is option 1 strengthened to three control nodes per cell, plus the continuity layer. I would like your view on this direction.</div>
+  <p class="small muted">Sources checked for this section are listed in <a class="ev" href="#r1">R1</a>.</p>
+</section>
+
+<section id="s9">
+  <h2><span class="num">9</span>Worker nodes: one physical server = one node <span class="pill p-warn" style="vertical-align:middle">Under review</span></h2>
+  <p class="muted">Each physical server is one Kubernetes node, and each node runs many pods (a pod is the smallest unit Kubernetes runs, one or a few containers). Splitting one server into two virtual-machine nodes is rejected.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Server</th><th>Zone</th><th>Role</th><th>Spec</th><th>Node name / labels</th><th>Taint (who may run here)</th><th class="num">Max pods</th></tr></thead>
+    <tbody>
+      <tr><td>bm-w1, bm-w2</td><td>AZ-A</td><td>worker</td><td>32 vCPU / 128 GiB / NVMe 2 TB</td><td><code>wk-a1</code>, <code>wk-a2</code> · zone=a</td><td>anyone</td><td class="num">110 each</td></tr>
+      <tr><td>bm-w3, bm-w4</td><td>AZ-B</td><td>worker</td><td>32 vCPU / 128 GiB / NVMe 2 TB</td><td><code>wk-b1</code>, <code>wk-b2</code> · zone=b</td><td>anyone</td><td class="num">110 each</td></tr>
+      <tr><td>bm-w5, bm-w6</td><td>AZ-C</td><td>worker</td><td>32 vCPU / 128 GiB / NVMe 2 TB</td><td><code>wk-c1</code>, <code>wk-c2</code> · zone=c</td><td>anyone</td><td class="num">110 each</td></tr>
+      <tr><td>bm-g1, bm-g2</td><td>AZ-A / B</td><td>GPU worker</td><td>2 × H100 80 GB / 64 vCPU (to be redone on the spec's RTX 4090 / 5090 pools)</td><td><code>gpu-a1</code> · accel=h100</td><td>GPU workloads only</td><td class="num">32</td></tr>
+      <tr><td>bm-c1 – c3</td><td>A / B / C</td><td>control</td><td>8 vCPU / 32 GiB / NVMe 200 GB</td><td><code>cp-1</code> – <code>cp-3</code></td><td>no customer workloads</td><td class="num">—</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h3 style="margin-top:0">Why not two VM nodes per server</h3>
+      <ul class="tight">
+        <li>It blurs the failure boundary: one dead server takes two nodes, and two copies that were deliberately placed on "different nodes" die together.</li>
+        <li>A GPU can be passed through to only one VM, so there is nothing to gain by splitting GPU servers.</li>
+        <li>An extra virtualisation layer adds latency, which makes etcd and network tuning harder.</li>
+        <li>Revisit only if we cannot get more physical servers, which would mean lowering the availability target.</li>
+      </ul></div>
+    <div class="card"><h3 style="margin-top:0">How pods are spread</h3>
+      <ul class="tight">
+        <li>Spread evenly across zones (<code>topologySpreadConstraints</code>, at most one more in any zone).</li>
+        <li>Never two copies of the same service on one server (<code>podAntiAffinity</code> by hostname).</li>
+        <li>Storage copies (Longhorn replicas) pinned to three different places.</li>
+        <li>Control and GPU servers are reserved (tainted); only system pods may run there.</li>
+        <li>If a pod cannot be placed: it waits as "Pending", MG-1 raises an alert, and MG-5 reports the capacity gap.</li>
+      </ul></div>
+  </div>
+
+  <h3>What "two workers in AZ-A" means, and where the numbers come from</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Statement</th><th>Basis</th><th>Type</th></tr></thead>
+    <tbody>
+      <tr><td>"Two workers in AZ-A" = two physical servers (bm-w1, bm-w2)</td><td>r1 deck, worker-node slide: one server = one node, no VM splitting</td><td>Design decision</td></tr>
+      <tr><td>Up to 110 pods per node</td><td>Kubernetes default: the kubelet's <code>maxPods</code> is 110, and kubernetes.io ("Considerations for large clusters") advises no more than 110 pods per node</td><td>Kubernetes default</td></tr>
+      <tr><td>A tenant uses 1–3 pods</td><td>r1 deck assumption (app plus optional database or worker); not yet measured</td><td>Assumption</td></tr>
+      <tr><td>Two workers hold "200–600 tenants" (r1 deck)</td><td><b>The arithmetic does not hold.</b> 2 servers × 110 pods = 220 pods, and 220 ÷ 3 to 220 ÷ 1 gives about <b>73–220 tenants</b>. The deck appears to have multiplied by 1–3 instead of dividing.</td><td>Corrected here</td></tr>
+      <tr><td>100,000 registered, 6,000 concurrent users</td><td>Planning targets on the design cover (100,000 registered agents, 30,000 daily active, 6,000 concurrent). The CTO spec does not set user numbers.</td><td>Planning target</td></tr>
+      <tr><td>1.2 pods per concurrent user</td><td>r1 deck assumption for an average user. It does not match the "1–3 pods per tenant" above, and one figure needs to be chosen.</td><td>Assumption</td></tr>
+      <tr><td>Peak ≈ 7,200 pods</td><td>6,000 concurrent × 1.2 pods</td><td>Calculated</td></tr>
+      <tr><td>Six workers hold 660 pods</td><td>6 servers × 110 pods. Even the deck's next step, 3 per zone (9 servers), gives only 990.</td><td>Calculated</td></tr>
+      <tr><td>192 vCPU, about 163 usable</td><td>6 × 32 vCPU = 192; minus a 15% reserve for the system = 163</td><td>Calculated</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Capacity: still open</h3>
+  <p>The gap is large: about 7,200 pods at peak against 660 (or 990) pods of room. There are two levers. One is raising the pod limit per node: 250 is a common supported setting, and OpenShift uses it by default. The other is adding servers. Rev.6.8 sketches this as up to 250 pods per node and 15 workers per cell, so that two cells can still carry the peak if one is lost. The pilot starts at 3 workers per cell. These are still planning values. The real figure depends on the tenant profile, so I would like to size it from your expected numbers: pods per user, concurrency, and CPU per pod.</p>
+</section>
+
+<section id="s10">
+  <h2><span class="num">10</span>For discussion</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>Topic</th><th>What I would like to hear</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>The three modified proposals (section 3)</td><td>Whether merging Purser into MG-8, splitting the Marketplace orchestrator, and keeping a backup payment path match your intent</td></tr>
+      <tr><td>2</td><td>Control-plane placement (section 8)</td><td>Your view on zone-local cells with three control nodes each, and whether anything needs a single cluster across zones</td></tr>
+      <tr><td>3</td><td>Worker sizing (section 9)</td><td>The expected tenant profile (pods per user, concurrency, CPU per pod), so the 100K sizing is based on your numbers</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="gl">
+  <h2><span class="num">T</span>Terms and abbreviations used on this page</h2>
+  <div class="card"><dl class="gl">
+    <dt>AZ</dt><dd>Availability zone: part of a data centre region with its own power and network, so one zone can fail without the others.</dd>
+    <dt>RTO / RPO</dt><dd>Recovery time objective (how long until service is back) / recovery point objective (how much recent data may be lost).</dd>
+    <dt>SLO / SLA</dt><dd>Service level objective (our internal target) / service level agreement (a promise to customers or from a supplier).</dd>
+    <dt>etcd, quorum</dt><dd>etcd is the database where Kubernetes keeps all cluster state. A change is saved only when a majority of members (the quorum, e.g. 2 of 3) agree.</dd>
+    <dt>Control plane</dt><dd>The part of Kubernetes that decides what runs where (API server, scheduler, controllers, etcd).</dd>
+    <dt>Cell</dt><dd>A complete, independent cluster confined to one zone. Cells share nothing, so a fault in one cannot spread to another.</dd>
+    <dt>RKE2 / k3s</dt><dd>Kubernetes distributions: RKE2 is a hardened full distribution; k3s is a lightweight one (the spec's current Hetzner cluster).</dd>
+    <dt>GSLB</dt><dd>Global server load balancing: DNS-level routing that sends users only to healthy cells or regions.</dd>
+    <dt>VIP, MetalLB</dt><dd>A virtual IP address that can move between servers; MetalLB is the tool that provides it on bare metal.</dd>
+    <dt>Warm standby</dt><dd>A spare system kept running and up to date, ready to take over, but not serving traffic.</dd>
+    <dt>RTT, p99, jitter</dt><dd>Round-trip time of a network message; p99 = the value 99% of measurements stay under; jitter = how much latency varies.</dd>
+    <dt>WAL, PITR</dt><dd>Write-ahead log, the database's change journal; point-in-time recovery restores the database to any moment by replaying it.</dd>
+    <dt>Patroni, Longhorn</dt><dd>Patroni promotes a standby PostgreSQL server when the primary fails; Longhorn keeps 3 copies of each storage volume.</dd>
+    <dt>PDB</dt><dd>PodDisruptionBudget: a Kubernetes rule that keeps a minimum number of copies running during maintenance.</dd>
+    <dt>Pod, node, taint</dt><dd>A pod is the smallest unit Kubernetes runs; a node is one server; a taint marks a node as reserved for certain pods.</dd>
+    <dt>OFAC</dt><dd>The US Office of Foreign Assets Control, which publishes the sanctions list payments are screened against.</dd>
+    <dt>x402, CDP, PayAI</dt><dd>x402 is a crypto payment protocol over HTTP; CDP is Coinbase Developer Platform, which processes x402 payments; PayAI is a candidate backup processor, not yet confirmed.</dd>
+    <dt>WalletConnect, EIP-7702</dt><dd>Standards that let a website ask the user's own wallet to sign, with limits on amount and time; the key never leaves the user's device.</dd>
+    <dt>C9, I1–I33, D-14, D-17, M0–M8</dt><dd>Labels from the CTO spec: C9 = Pricing's quote-validation module; I = invariants (rules that must always hold); D = decisions (D-14 availability target, D-17 backups); M = build milestones (M5 = end-to-end funnel, 19–30 January).</dd>
+    <dt>CP-16, DP-9, MG-8 …</dt><dd>Block identifiers in this design: plane letters plus a number (see section 6).</dd>
+    <dt>GDPR, SOC 2, PDPA</dt><dd>EU data-protection law; a US security audit standard; data-protection laws in parts of Asia-Pacific.</dd>
+  </dl></div>
+</section>
+
+<section id="ref">
+  <h2><span class="num">R</span>Reference R1</h2>
+<article class="exhibit" id="r1">
+<header class="ex-head"><span class="ex-id">R1</span><h3>Sources checked for control-plane placement and sizing</h3></header>
+<ul class="tight">
+  <li><b>etcd tuning guide:</b> the heartbeat interval should be about the maximum average round trip between members (usually 0.5–1.5 ms), and the election timeout at least 10× that.</li>
+  <li><b>Red Hat OpenShift etcd guidance:</b> in a healthy cluster, round trips between members should stay under 50 ms to avoid frequent leader elections.</li>
+  <li><b>kubernetes.io, running in multiple zones:</b> if availability matters, run control-plane components across at least three failure zones.</li>
+  <li><b>kubernetes.io, considerations for large clusters:</b> no more than 110 pods per node (the kubelet default).</li>
+  <li><b>AWS cell-based architecture:</b> single-zone cells limit how far a failure spreads, but need routing and data copies at the zone level.</li>
+</ul>
+<p class="ex-row ex-result"><span class="ex-k">Result</span><span>The published guidance allows cross-zone etcd when the links are good enough. On our links they were not, so the design keeps etcd inside each zone and moves only light lease traffic between zones.</span></p>
+</article>
+</section>
+
+<footer>Prepared by Seungjin Kwack. Source deck: ComputePortal Architecture r1 (10 December 2026), with updates from design Rev.6.8 where marked. Baseline: ComputePortal Platform Architecture Specification. All recovery times are design values until rehearsed. Sections 8 and 9 are under review.</footer>
+</div>
+
+</body></html>

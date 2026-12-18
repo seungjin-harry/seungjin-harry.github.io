@@ -1,0 +1,317 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>CP V2 test report</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600;700&display=swap">
+<style>
+:root{
+  --bg:#f7f8fa; --surface:#ffffff; --surface-2:#f1f3f6; --text:#16191f; --muted:#5b6472; --line:#dfe3e8;
+  --accent:#2f5bd3; --accent-soft:#e6ecfb; --term-bg:#1b2130; --term-fg:#e6e9ef; --term-bg:#1b2130; --term-fg:#e6e9ef;
+  --ok:#1f7a4d; --ok-soft:#e3f3ea; --warn:#9a6200; --warn-soft:#fbf0d9; --bad:#b4232c; --bad-soft:#fbe4e5;
+  --na:#6b7280; --na-soft:#eceef1;
+  --sev-text:#ffffff; --s1:#8f1d24; --s2:#c2410c; --s3:#a16207; --s4:#4b5563;
+  --radius:10px; --font-body:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif; --font-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1216; --surface:#161a20; --surface-2:#1c2129; --text:#e7eaee; --muted:#9aa4b2; --line:#2a313b;
+    --accent:#7d9cf0; --accent-soft:#1d2740; --term-bg:#0a0d11; --term-fg:#d7dce4; --term-bg:#0a0d11; --term-fg:#d7dce4;
+    --ok:#4cc38a; --ok-soft:#14291f; --warn:#e3b04b; --warn-soft:#2c2412; --bad:#f07178; --bad-soft:#321719;
+    --na:#9aa4b2; --na-soft:#232830;
+    --sev-text:#111418; --s1:#f07178; --s2:#f39a5c; --s3:#e3b04b; --s4:#9aa4b2;
+    --shadow:none; color-scheme:dark;
+  }
+}
+/* Layout: single reading column, summary-first, evidence tables in scrollable frames */
+:root[data-theme="dark"]{color-scheme:dark;
+  --bg:#0f1216; --surface:#161a20; --surface-2:#1c2129; --text:#e7eaee; --muted:#9aa4b2; --line:#2a313b;
+  --accent:#7d9cf0; --accent-soft:#1d2740; --term-bg:#0a0d11; --term-fg:#d7dce4; --term-bg:#0a0d11; --term-fg:#d7dce4;
+  --ok:#4cc38a; --ok-soft:#14291f; --warn:#e3b04b; --warn-soft:#2c2412; --bad:#f07178; --bad-soft:#321719;
+  --na:#9aa4b2; --na-soft:#232830;
+  --sev-text:#111418; --s1:#f07178; --s2:#f39a5c; --s3:#e3b04b; --s4:#9aa4b2;
+  --shadow:none;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:15px/1.6 var(--font-body)}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+h1,h2,h3{text-wrap:balance}
+.card,.phase,.grid>*{min-width:0}
+header.hero{padding:40px 0 24px;border-bottom:1px solid var(--line);margin-bottom:28px}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600}
+h1{font-size:30px;line-height:1.25;margin:6px 0 10px}
+h2{font-size:21px;margin:44px 0 6px;padding-top:8px}
+h2 .num{color:var(--accent);margin-right:8px}
+h3{font-size:16px;margin:22px 0 8px}
+p{margin:8px 0}
+.lede{color:var(--muted);max-width:820px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:14px;font-size:13px;color:var(--muted)}
+.meta b{color:var(--text);font-weight:600}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 0}
+nav.toc a{font-size:12.5px;text-decoration:none;color:var(--text);background:var(--surface);border:1px solid var(--line);padding:4px 10px;border-radius:999px}
+nav.toc a:hover{border-color:var(--accent);color:var(--accent)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:820px){.g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.g2,.g3,.g4{grid-template-columns:1fr} h1{font-size:24px}}
+.verdict{border-left:4px solid var(--na);padding:14px 16px}
+.verdict .lbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.verdict .val{font-size:18px;font-weight:700;margin:2px 0 4px}
+.verdict p{font-size:13.5px;color:var(--muted);margin:0}
+.v-bad{border-left-color:var(--bad)} .v-bad .val{color:var(--bad)}
+.v-warn{border-left-color:var(--warn)} .v-warn .val{color:var(--warn)}
+.v-ok{border-left-color:var(--ok)} .v-ok .val{color:var(--ok)}
+.callout{background:var(--accent-soft);border:1px solid var(--line);border-radius:var(--radius);padding:14px 18px;margin:14px 0}
+.callout b{color:var(--text)}
+.stat{padding:14px 16px}
+.stat .n{font-size:26px;font-weight:700;line-height:1.1}
+.stat .d{font-size:12.5px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600;background:var(--surface-2)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.tbl table{min-width:640px}
+td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.p-ok{background:var(--ok-soft);color:var(--ok)}
+.p-warn{background:var(--warn-soft);color:var(--warn)}
+.p-bad{background:var(--bad-soft);color:var(--bad)}
+.p-na{background:var(--na-soft);color:var(--na)}
+.sev{display:inline-block;font-size:11px;font-weight:800;padding:2px 7px;border-radius:5px;color:var(--sev-text);white-space:nowrap}
+.s1{background:var(--s1)} .s2{background:var(--s2)} .s3{background:var(--s3)} .s4{background:var(--s4)}
+.bar{height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden;min-width:90px}
+.bar i{display:block;height:100%;border-radius:99px}
+.fill-ok{background:var(--ok)} .fill-warn{background:var(--warn)} .fill-bad{background:var(--bad)}
+.phases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;counter-reset:ph}
+@media (max-width:820px){.phases{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.phases{grid-template-columns:1fr}}
+.phase{position:relative;padding:14px 16px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+.phase .tag{font-size:11.5px;font-weight:700;letter-spacing:.05em}
+.phase h4{margin:4px 0 6px;font-size:15px}
+.phase p{font-size:13px;color:var(--muted);margin:0}
+.phase.done{border-top:4px solid var(--ok)} .phase.done .tag{color:var(--ok)}
+.phase.next{border-top:4px solid var(--accent)} .phase.next .tag{color:var(--accent)}
+.phase.later{border-top:4px solid var(--na)} .phase.later .tag{color:var(--na)}
+ul.tight{margin:6px 0;padding-left:20px} ul.tight li{margin:3px 0}
+.two-col{columns:2;column-gap:28px} @media (max-width:700px){.two-col{columns:1}}
+.two-col li{break-inside:avoid}
+code{font:12.5px/1.4 var(--font-mono);background:var(--surface-2);border:1px solid var(--line);padding:1px 5px;border-radius:4px;word-break:break-word}
+.muted{color:var(--muted)} .small{font-size:12.5px}
+.legend{display:flex;flex-wrap:wrap;gap:10px 18px;font-size:12.5px;color:var(--muted);margin:8px 0}
+footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+@media print{
+  nav.toc{display:none}
+  body{background:#fff;font-size:12px}
+  .card,.tbl,.phase{box-shadow:none}
+  h2{break-after:avoid} .card,.phase,tr{break-inside:avoid}
+  .tbl table{min-width:0}
+}
+/* EXHIBIT-CSS */
+.ex-index{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px 14px;margin:12px 0 18px;font-size:13px}
+.ex-index a{color:var(--text);text-decoration:none;padding:4px 0;border-bottom:1px dashed var(--line)}
+.ex-index a:hover{color:var(--accent)} .ex-index b{color:var(--accent);margin-right:6px;font-family:var(--font-mono)}
+.exhibit{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin:0 0 14px;min-width:0;scroll-margin-top:16px}
+.ex-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:8px}
+.ex-head h3{margin:0;font-size:16px;flex:1 1 260px}
+.ex-id{font-family:var(--font-mono);font-weight:600;font-size:13px;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:5px}
+.ex-issue{font-family:var(--font-mono);font-size:11.5px;color:var(--muted)}
+.ex-row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;font-size:13.5px;margin:8px 0}
+.ex-k{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding-top:3px}
+.ex-result{background:var(--surface-2);border-radius:6px;padding:8px 10px}
+.ex-src{font-size:12.5px;color:var(--muted);margin:10px 0 4px}
+pre.term{font:12.5px/1.5 var(--font-mono);background:var(--term-bg);color:var(--term-fg);border-radius:8px;padding:12px 14px;margin:4px 0 8px;overflow-x:auto;white-space:pre}
+.ex-tbl{margin:6px 0 8px} .ex-tbl table{min-width:0}
+.ex-fig{margin:8px 0} .ex-fig img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px}
+.ex-fig figcaption{font-size:12px;color:var(--muted);margin-top:4px}
+a.ev{font-family:var(--font-mono);font-size:11.5px;font-weight:600;color:var(--accent);text-decoration:none;background:var(--accent-soft);padding:1px 6px;border-radius:4px;white-space:nowrap}
+a.ev:hover{text-decoration:underline}
+.ev-line{margin-top:8px!important;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+@media (max-width:560px){.ex-row{grid-template-columns:1fr;gap:2px}}
+/* /EXHIBIT-CSS */
+</style>
+<style>
+.flow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:10px 0 6px}
+@media (max-width:820px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.flow .st{border:1px solid var(--line);border-radius:8px;padding:10px 10px 9px;background:var(--surface)}
+.flow .st .n{font-family:var(--font-mono);font-size:11px;color:var(--muted)}
+.flow .st h4{margin:2px 0 4px;font-size:13.5px}
+.flow .st p{margin:0;font-size:12px;color:var(--muted)}
+.flow .ok{border-top:4px solid var(--ok)} .flow .part{border-top:4px solid var(--warn)} .flow .bad{border-top:4px solid var(--bad)} .flow .na{border-top:4px solid var(--na)}
+td.id{font-family:var(--font-mono);font-size:12px;white-space:nowrap;color:var(--muted)}
+code.k{font-size:12px}
+</style>
+<div class="wrap">
+<header class="hero">
+  <div class="eyebrow">Compute Portal V2 &middot; End-to-end test &middot; 18 December 2026</div>
+  <h1>Compute Portal V2 test: sign-up and quoting work, but neither a person nor an agent can buy compute yet</h1>
+  <p class="lede">I started from scratch at the new URL, https://cp-launch.app. I created a new account and walked the purchase path a person would take: describe the job, get a machine and a price, fund the wallet. Then I checked the path an AI agent would take: API key, CLI and MCP. Sign-up, the dashboard and machine sizing all work, and a GPU configuration gets an instant, dated quote. The purchase stops at three points, though. Small CPU machines have no price, the Docker-image and GitHub inputs fail, and agents cannot get a key until a person has already bought something. I stopped before payment, so no money was spent.</p>
+  <div class="meta">
+    <span><b>Tester</b> Seungjin Kwack (with Claude)</span>
+    <span><b>Target</b> https://cp-launch.app (V2), MCP at mcp.computeportal.io</span>
+    <span><b>Account</b> new account created for this test with the tester's own email</span>
+    <span><b>Scope</b> sign-up → quote → payment screen (not paid) · agent key, CLI and MCP</span>
+    <span><b>Spend</b> $0</span>
+  </div>
+  <nav class="toc" aria-label="Sections">
+    <a href="#s1">1. Summary</a><a href="#s2">2. The journey</a><a href="#s3">3. Blockers</a><a href="#s4">4. Other issues</a><a href="#s5">5. Security and privacy</a><a href="#s6">6. What works</a><a href="#s7">7. Not tested</a><a href="#s8">8. Asks and question</a><a href="#log">Test log</a>
+  </nav>
+</header>
+
+<section id="s1">
+  <h2><span class="num">1</span>Summary</h2>
+  <div class="grid g4">
+    <div class="card verdict v-ok"><div class="lbl">Works</div><div class="val">Sign-up, dashboard, sizing</div><p>The account is created, the dashboard loads, and describing a job gives a sensible minimum and maximum machine.</p></div>
+    <div class="card verdict v-warn"><div class="lbl">Partly</div><div class="val">Quotes: GPU only</div><p>A GPU machine gets an instant quote (1 × H100, $5.76 an hour, fixed for 15 minutes). Small CPU machines go to "book a meeting with Jerry".</p></div>
+    <div class="card verdict v-bad"><div class="lbl">Blocked</div><div class="val">Agent path</div><p>The API-key button is disabled ("needs the key service"), and the CLI key only appears after a purchase.</p></div>
+    <div class="card verdict v-bad"><div class="lbl">Broken</div><div class="val">2 of 4 input modes</div><p>Docker image fails with a server error (400). GitHub repo fails without even calling the server.</p></div>
+  </div>
+  <div class="callout"><b>Bottom line.</b> V2 is ready for a person to sign up and look at a GPU price, but not for the promise on its front page: "your agent can find, price and order compute, with a person approving once". Fixing four things would open the path end to end: a live price catalogue that includes CPU machines, the Docker and GitHub inputs, the key service, and the V1 addresses still used on the agent path. I would then re-test with a small paid order. Separately, account deletion only works inside the browser and is not sent to the server (S5), which needs fixing first.</div>
+</section>
+
+<section id="s2">
+  <h2><span class="num">2</span>The journey, step by step</h2>
+  <div class="flow">
+    <div class="st ok"><div class="n">1</div><h4>Sign up</h4><p>Email + password → terms → account created (201)</p></div>
+    <div class="st ok"><div class="n">2</div><h4>Dashboard</h4><p>Loads; wallet, billing and compute show empty, as expected</p></div>
+    <div class="st part"><div class="n">3</div><h4>Say it</h4><p>Describe: works · Docker: 400 · GitHub: fails · Choose a machine: works</p></div>
+    <div class="st part"><div class="n">4</div><h4>See it (price)</h4><p>GPU: instant quote · CPU-only: concierge, no price</p></div>
+    <div class="st na"><div class="n">5</div><h4>Pay it</h4><p>Payment screen reached; not paid (by design of this test)</p></div>
+    <div class="st bad"><div class="n">6</div><h4>Agent: key, CLI, MCP</h4><p>Key button disabled; CLI key only after purchase; MCP asks for a V1 sign-in</p></div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Step</th><th>What I did</th><th>What happened</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>Home and /#start</td><td>Opened the new URL</td><td>"The live price tool is being finalised. Book a meeting with Jerry, or leave your details." There is no self-service form on the start page</td><td><span class="pill p-warn">Concierge</span></td></tr>
+      <tr><td>Sign up</td><td>Login → Sign up → email, password → Terms page → Agree &amp; Continue</td><td><code class="k">POST /auth/register</code> 201, <code class="k">accept-terms</code> 200. The account is only created when the terms are accepted. No email verification step</td><td><span class="pill p-ok">Pass</span></td></tr>
+      <tr><td>Dashboard</td><td>Opened /user, billing, compute, wallet pages</td><td>All load; orders and machines are empty; tax-form and payout prompts appear on a buyer account</td><td><span class="pill p-ok">Pass</span></td></tr>
+      <tr><td>Describe it</td><td>"Serve a small nginx static website with low traffic"</td><td>Sized to 1 vCPU, 2 GB, 50 GB in Germany. Then "We cannot give an instant price for this exact setup. Book a time with Jerry"</td><td><span class="pill p-warn">No price</span></td></tr>
+      <tr><td>Docker image</td><td><code class="k">nginx:latest</code></td><td>The browser sends <code class="k">{"text":"","image":"nginx:latest"}</code>; the server rejects an empty text field (400); the screen says to "try a Docker image"</td><td><span class="pill p-bad">Fail</span></td></tr>
+      <tr><td>GitHub repo</td><td>Two public repositories</td><td>"We could not read … just now. Try again". No request is sent to the server</td><td><span class="pill p-bad">Fail</span></td></tr>
+      <tr><td>Choose a machine (GPU)</td><td>1 GPU, 8 cores, 32 GB, 100 GB</td><td>Quote: <b>1 × H100 80 GB</b>, $5.76/h pay-as-you-go or $5.67/h monthly; quote held for about 15 min; "ready about 4 hours after you pay"</td><td><span class="pill p-ok">Pass</span></td></tr>
+      <tr><td>Choose a machine (CPU)</td><td>0 GPU, 2 cores, 8 GB</td><td>Concierge: no price</td><td><span class="pill p-warn">No price</span></td></tr>
+      <tr><td>Payment screen</td><td>Preload amounts $970 (default), $200, $50</td><td>Any amount down to $50 is accepted. Card or USDC. Automatic top-up shows "up to $4,205 a month" pre-filled</td><td><span class="pill p-ok">Reached</span> not paid</td></tr>
+      <tr><td>API key</td><td>Account → API keys → New key</td><td>Button disabled: "Needs the key service". The list shows a sample key that this account never created</td><td><span class="pill p-bad">Blocked</span></td></tr>
+      <tr><td>CLI key</td><td>Compute → CLI key</td><td>"Your key appears here once a compute purchase completes" (<code class="k">/user/cp-token</code> → null)</td><td><span class="pill p-bad">Blocked</span> until purchase</td></tr>
+      <tr><td>MCP</td><td><code class="k">initialize</code> on mcp.computeportal.io/mcp</td><td>401 with OAuth metadata, as designed, but it points to V1 hosts (auth.computeportal.io, agents.computeportal.io)</td><td><span class="pill p-warn">Reachable</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="s3">
+  <h2><span class="num">3</span>Blockers: what stops a purchase today</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>Finding</th><th>Evidence</th><th>Effect</th><th>Suggested fix</th></tr></thead>
+    <tbody>
+      <tr><td class="id">B1</td><td><b>The price catalogue is empty</b>, so CPU machines are never priced</td><td><code class="k">GET /api/v1/calculator/instances</code> → <code class="k">{"instances":[]}</code>; CPU configurations show the concierge box</td><td>A person can only buy GPU machines; the cheapest test order is an H100</td><td>Load CPU offers into the catalogue, or label the concierge as temporary and show when self-service opens</td></tr>
+      <tr><td class="id">B2</td><td><b>The Docker image input is broken</b></td><td>The request sends <code class="k">text:""</code> plus <code class="k">image</code>; the server requires non-empty <code class="k">text</code> → 400</td><td>One of the four documented ways to start an order fails</td><td>Accept <code class="k">image</code> without <code class="k">text</code> on <code class="k">/journey/analyse/job</code>, or send the image as text</td></tr>
+      <tr><td class="id">B3</td><td><b>The GitHub repo input fails before calling the server</b></td><td>"We could not read … just now"; no network request is made</td><td>The headline "link a GitHub repository" flow does not work</td><td>Check the client-side guard (likely a missing GitHub connection); say what the user needs to do</td></tr>
+      <tr><td class="id">B4</td><td><b>Agents cannot get a key</b></td><td>"New key" disabled ("Needs the key service"); CLI token null until a purchase completes</td><td>An agent cannot start without a person first buying compute, so "agent orders, person approves once" is not possible</td><td>Enable the key service; allow a key (with zero spend) before the first purchase so an agent can price and create an order for approval</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="s4">
+  <h2><span class="num">4</span>Other issues</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>Finding</th><th>Why it matters</th></tr></thead>
+    <tbody>
+      <tr><td class="id">M1</td><td><b>V1 addresses remain on the agent path.</b> The installer says "get your API token at computeportal.io/user/orders"; MCP signs in through auth.computeportal.io and agents.computeportal.io; docs point to docs.computeportal.io while llms.txt says docs.cp-launch.app</td><td>An agent following the instructions ends up on V1, where the V2 account does not exist</td></tr>
+      <tr><td class="id">M2</td><td><b>Instructions disagree.</b> Key prefix <code class="k">cp_key_</code> (dashboard) vs <code class="k">cp_live_</code> (llms.txt, MCP); deploy with <code class="k">--manifest compute.yaml</code> (dashboard) vs <code class="k">--image</code> (llms.txt)</td><td>Agents copy instructions literally</td></tr>
+      <tr><td class="id">M3</td><td><b>A new account shows a sample API key</b> ("ci-deploy, cp_key_a1b2…, last used 14 Nov") that it never created</td><td>Looks like someone else's key is on the account; confusing for security review</td></tr>
+      <tr><td class="id">M4</td><td><b>Automatic top-up appears pre-set to "up to $4,205 a month"</b> on the payment screen</td><td>A first-time buyer could authorise up to $4,205 a month without noticing; safer to default to off or ask for the cap</td></tr>
+      <tr><td class="id">M5</td><td><b>"Ready about 4 hours after you pay"</b> for the H100</td><td>The spec's milestone M4 expects a running pod in under 2 minutes; 4 hours needs explaining to buyers</td></tr>
+      <tr><td class="id">M6</td><td><b>GPU model cannot be chosen</b>; 1 GPU was auto-assigned as an H100. The description path shows "Falkenstein / Nuremberg, Germany"</td><td>The spec's pools are RTX 4090 / 5090. The named data-centre towns can reveal the supplier (spec rule I2 hides vendor identity)</td></tr>
+      <tr><td class="id">M7</td><td><b>Internal text shown to customers</b>, e.g. "gpu_count=1 is a placeholder; actual provisioning ignores it" and "[assumed: assumed_default_cpu_concurrency — prompt gave no numeric signal]"</td><td>Reads as debug output on the quote screen</td></tr>
+      <tr><td class="id">M8</td><td><b>Ambiguous wording (minor).</b> The Choose-a-machine tab says "we cannot size a job from a description". In context it means the description box on that tab is not used for sizing, but it can read as if the service cannot size from descriptions at all, while the Describe-it tab does</td><td>Say the scope: "On this tab we don't size from the description; use Describe it for an estimate"</td></tr>
+      <tr><td class="id">M9</td><td><b>Agent payments</b>: a person first sets a card, a per-call limit and approves auto-debit; within that limit the agent pays per call (<code class="k">cpctl pay</code>). This looks like a deliberate design: a person pre-approves, the agent pays small amounts</td><td>Fits the intent of spec rule I20 (a person holds the payment decision), but differs from I9 (prepaid only, no card authorisation per charge). To be decided with the CTO; see the question in section 8</td></tr>
+      <tr><td class="id">m</td><td>Minor: the reliability widget on the home page shows "0.00% uptime" and "No data"; buyer dashboard shows tax-form and payout prompts and a provider "add a device" flow; <code class="k">POST /auth/acquisition</code> returns 404 after sign-up</td><td>First impression and noise</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="s5">
+  <h2><span class="num">5</span>Security and privacy</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>Finding</th><th>Suggested fix</th></tr></thead>
+    <tbody>
+      <tr><td class="id">S1</td><td>During sign-up the password is stored <b>in plain text</b> in the browser's sessionStorage (<code class="k">pendingSignup</code>) until the terms are accepted</td><td>Accept terms on the same form, or call register first and hold only a token</td></tr>
+      <tr><td class="id">S2</td><td><b>No email verification.</b> The account is fully usable with <code class="k">emailVerified:false</code>, so anyone can register any address</td><td>Verify before payment or before the first key</td></tr>
+      <tr><td class="id">S3</td><td>The terms page shows <b>version 2.3</b>, but the acceptance is stored as <b>2.2</b></td><td>Record the version actually displayed; this is the legal record of consent</td></tr>
+      <tr><td class="id">S4</td><td>The optional consent ("ComputePortal may use my company's name to say I am a customer") is clearly marked <b>Optional</b> and unticked by default. Withdrawal is by email to connect@cp-launch.app; there is no setting to see or withdraw it in the dashboard (<code class="k">GET /auth/consents</code> → 404)</td><td><b>Improvement (low):</b> GDPR Art. 7(3) says withdrawing consent must be as easy as giving it. Consent is one tick, withdrawal needs an email, so add an on/off setting in the dashboard</td></tr>
+      <tr><td class="id">S5</td><td><b>Account deletion is not real, and it shows on other accounts.</b> Reported by the tester: account A ran Settings → Danger zone → Delete account through "What happens → Before you go → Confirm → Schedule". Then account B, which never asked to close, logged in on the same browser and saw "Your account closes on 17 Jan 2027". The code explains it: "Schedule" only writes the date to the browser's localStorage (<code class="k">cp_demo_account_deletion</code>) and calls no server API. The value is not tied to a user</td><td><b>High.</b> (1) The account the user asked to close is not actually scheduled for closure on the server, though the screen says it is (a data-deletion request that silently does nothing). (2) Another person on a shared browser sees a closure notice for their own account. Fix: store the closure request on the server per user, read it from there, and remove the demo storage</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="s6">
+  <h2><span class="num">6</span>What works well</h2>
+  <ul class="tight">
+    <li>Sign-up and terms acceptance, with the acceptance time and IP recorded.</li>
+    <li>Health endpoint and every dashboard API used in the test returned 200.</li>
+    <li>Sizing from a description explains its working (concurrency, headroom) and marks assumptions as low confidence.</li>
+    <li>The GPU quote is dated and held for about 15 minutes, shows provisioning time before payment, and compares against AWS on-demand.</li>
+    <li>The preload screen explains how long the balance lasts and that unused money can be requested back within 30 days.</li>
+    <li>The CLI installer verifies the download with a SHA-256 checksum.</li>
+    <li>MCP returns a correct 401 with OAuth 2.1 resource metadata and clear scopes (read, provision, destroy, billing).</li>
+  </ul>
+</section>
+
+<section id="s7">
+  <h2><span class="num">7</span>Not tested</h2>
+  <ul class="tight">
+    <li><b>Payment, provisioning and deployment.</b> I stopped before paying; the smallest priced order is an H100 at $5.76 an hour.</li>
+    <li><b>Running the CLI.</b> This test environment did not allow running the downloaded binary, and there is no CLI key until a purchase anyway.</li>
+    <li><b>Authenticated MCP tools</b>, because no key could be created.</li>
+    <li><b>Google sign-in and USDC payment.</b></li>
+  </ul>
+</section>
+
+<section id="s8">
+  <h2><span class="num">8</span>Asks for the V2 team, and one question for the CTO</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>Ask</th><th>Opens</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Fill the price catalogue, including at least one small CPU machine</td><td>B1, and a cheap test order</td></tr>
+      <tr><td>2</td><td>Fix the Docker image and GitHub inputs</td><td>B2, B3</td></tr>
+      <tr><td>3</td><td>Turn on the key service and allow a zero-spend key before the first purchase</td><td>B4, the agent path</td></tr>
+      <tr><td>4</td><td>Replace V1 addresses on the installer, MCP sign-in and docs; align key prefix and deploy flags</td><td>M1, M2</td></tr>
+      <tr><td>5</td><td>Make account deletion a real server-side request per user; fix the plaintext password in sessionStorage, add email verification, record the displayed terms version</td><td>S1–S3, S5</td></tr>
+      <tr><td>6</td><td>A test credit or test mode, so the paid path can be checked without a real H100 order</td><td>Payment, provisioning, deploy</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout"><b>Question for Yoonil (to decide in the meeting): agent payments.</b> We understand agent payments as: a person approves a card and a per-call limit in advance, and the agent then pays per call within that limit. If that is right, two things need deciding:
+    <ol style="margin:6px 0 4px;padding-left:20px">
+      <li>Should spec rule I9 (prepaid only, no card authorisation per charge) get an explicit exception for this case?</li>
+      <li>Should the daily caps in I24 ($250 for a new payer, $5,000 for a verified account) also apply to agent payments?</li>
+    </ol>
+    Once decided, the design's spend-authoriser block (CP-15 in Rev.6.8) will be aligned to the same rule.</div>
+</section>
+
+<section id="log">
+  <h2><span class="num">L</span>Test log (key calls)</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Call</th><th>Status</th><th>Note</th></tr></thead>
+    <tbody>
+      <tr><td><code class="k">GET /api/v1/health</code></td><td>200</td><td>ok</td></tr>
+      <tr><td><code class="k">POST /api/v1/auth/login</code> (before terms)</td><td>401</td><td>Account does not exist until terms are accepted</td></tr>
+      <tr><td><code class="k">POST /api/v1/auth/register</code></td><td>201</td><td>role end_user, emailVerified false</td></tr>
+      <tr><td><code class="k">POST /api/v1/auth/accept-terms</code></td><td>200</td><td>Stored as version 2.2</td></tr>
+      <tr><td><code class="k">POST /api/v1/auth/acquisition</code></td><td>404</td><td>Called by the front end after sign-up</td></tr>
+      <tr><td><code class="k">GET /api/v1/calculator/instances</code></td><td>200</td><td>Empty list</td></tr>
+      <tr><td><code class="k">POST /api/v1/journey/analyse/job</code> (description)</td><td>200</td><td>1 vCPU / 2 GB / 50 GB, eu-central</td></tr>
+      <tr><td><code class="k">POST /api/v1/journey/analyse/job</code> (Docker)</td><td>400</td><td>text must not be empty</td></tr>
+      <tr><td><code class="k">GET /api/v1/user/cp-token</code></td><td>200</td><td>token null</td></tr>
+      <tr><td><code class="k">GET /api/v1/user/machines</code>, <code class="k">/user/orders</code></td><td>200</td><td>Empty</td></tr>
+      <tr><td><code class="k">POST mcp.computeportal.io/mcp</code> initialize</td><td>401</td><td>OAuth server auth.computeportal.io</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<footer>Prepared by Seungjin Kwack. Test run on 18 December 2026 against https://cp-launch.app with a newly created account. No payment was made. Status codes and messages are as observed on that date.</footer>
+</div>
+
+</body></html>
